@@ -1,2 +1,0 @@
-# smart-parking
-Micro-services.
