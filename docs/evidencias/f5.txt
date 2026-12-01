@@ -1,7 +1,7 @@
-# f5 — 2026-11-23 20:48:08 -0300
+# f5 — 2026-12-01 20:34:07 -0300
 
 == F5: 100 requisições simultâneas para 10 vagas ==
-   janela 2030-08-10T03:00:00Z: {"inicio":"2030-08-10T03:00:00Z","capacidade":10,"ocupadas":0}
+   janela 2027-04-17T18:00:00Z: {"inicio":"2027-04-17T18:00:00Z","capacidade":10,"ocupadas":0}
    disparando 100 POST /api/agendamentos em paralelo
    respostas:      10 202      90 409 
 OK      respostas 202 (10)

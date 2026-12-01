@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Diagnóstico somente leitura: diz o que falta para os scripts funcionarem. Não altera nada.
-# Uso: bash scripts/diagnostico.sh     (rode no Git Bash, na raiz do projeto)
+
 cd "$(dirname "$0")/.." || exit 1
 RUIM=0
 linha() { printf '%-9s %s\n' "$1" "$2"; }
@@ -24,7 +23,6 @@ else
   ok ".env encontrado"
   grep -q $'\r' .env && aviso ".env com fim de linha do Windows (CRLF): tratado pelos scripts, mas prefira salvar com LF"
   grep -q "troque-esta-senha" .env && falha ".env ainda tem senhas de modelo (troque-esta-senha): troque TODAS"
-  python_ok=1
   while IFS= read -r l; do
     l="${l%$'\r'}"; case "$l" in ''|'#'*) continue;; esac
     chave="${l%%=*}"; valor="${l#*=}"

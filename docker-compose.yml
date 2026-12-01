@@ -1,9 +1,5 @@
 name: estacionamento
 
-# Perfis = unidades = instâncias EC2 simuladas (D-18): infra, broker, parking, control, notification, edge.
-# O .env traz COMPOSE_PROFILES com todos eles, então "docker compose up" sobe tudo.
-# scripts/deploy-unidade.sh sobe uma unidade só (o papel do user-data de uma instância real).
-
 x-aws: &aws
   AWS_ENDPOINT_URL: ${AWS_ENDPOINT_URL}
   AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION}
@@ -26,7 +22,7 @@ x-postgres: &postgres
     retries: 20
 
 services:
-  # ------------------------------------------------------------------ nuvem (MiniStack)
+
   ministack:
     image: ministackorg/ministack:latest
     profiles: [infra]
@@ -34,7 +30,6 @@ services:
     ports:
       - "4566:4566"
 
-  # Terraform: cria bucket, segredos, Lambda, EventBridge, IAM e as EC2 simuladas no MiniStack e encerra
   infra:
     image: hashicorp/terraform:1.9
     profiles: [infra]
@@ -58,7 +53,6 @@ services:
     depends_on:
       - ministack
 
-  # ------------------------------------------------------------------ broker (ec2-rabbitmq)
   rabbitmq:
     image: rabbitmq:4-management
     profiles: [broker]
@@ -78,14 +72,13 @@ services:
       - "5672:5672"
       - "15672:15672"
     healthcheck:
-      # porta aberta e usuário da aplicação já criado (ver rabbitmq/iniciar.sh)
+
       test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_port_connectivity && rabbitmqctl -q list_users | cut -f1 | grep -qx \"$$RABBITMQ_USER\""]
       interval: 5s
       timeout: 10s
       retries: 30
-      start_period: 300s   # primeira subida (com build e terraform em paralelo) pode demorar
+      start_period: 300s
 
-  # ------------------------------------------------------------------ unidade parking (ec2-parking)
   parking-db:
     <<: *postgres
     profiles: [parking]
@@ -102,6 +95,8 @@ services:
     restart: unless-stopped
     labels: { ec2: parking }
     environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_SERVICE_NAME: parking
       <<: [*aws, *rabbit]
       SECRET_JWT_KEY: ${SECRET_JWT_KEY}
       SECRET_QR_KEY: ${SECRET_QR_KEY}
@@ -113,7 +108,7 @@ services:
       CANCELAMENTO_JANELA_MIN: ${CANCELAMENTO_JANELA_MIN}
       CANCELAMENTO_PERCENTUAL_TARDIO: ${CANCELAMENTO_PERCENTUAL_TARDIO}
       TARIFA: ${TARIFA}
-      # banco simulado, dentro do Parking (D-11, R5)
+
       BANCO_LATENCIA_MIN_MS: ${BANCO_LATENCIA_MIN_MS}
       BANCO_LATENCIA_MAX_MS: ${BANCO_LATENCIA_MAX_MS}
       BANCO_TAXA_FALHA: ${BANCO_TAXA_FALHA}
@@ -128,7 +123,6 @@ services:
       rabbitmq: { condition: service_healthy }
       parking-db: { condition: service_healthy }
 
-  # ------------------------------------------------------------------ unidade control (ec2-control)
   control-db:
     <<: *postgres
     profiles: [control]
@@ -145,6 +139,8 @@ services:
     restart: unless-stopped
     labels: { ec2: control }
     environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_SERVICE_NAME: parking-control
       <<: [*aws, *rabbit]
       BUCKET_COMPROVANTES: ${BUCKET_COMPROVANTES}
       SECRET_JWT_KEY: ${SECRET_JWT_KEY}
@@ -158,7 +154,6 @@ services:
       rabbitmq: { condition: service_healthy }
       control-db: { condition: service_healthy }
 
-  # ------------------------------------------------------------------ unidade notification (ec2-notification)
   notification-db:
     <<: *postgres
     profiles: [notification]
@@ -169,7 +164,6 @@ services:
       POSTGRES_PASSWORD: ${NOTIFICATION_DB_PASSWORD}
     volumes: [notification-db:/var/lib/postgresql/data]
 
-  # R4: duas réplicas na mesma fila. Sem container_name e sem porta fixa.
   notification:
     build:
       context: .
@@ -180,6 +174,8 @@ services:
     deploy:
       replicas: 2
     environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_SERVICE_NAME: notification
       <<: *aws
       SECRET_JWT_KEY: ${SECRET_JWT_KEY}
       SECRET_DB_PASSWORD: estacionamento/notification-db-password
@@ -192,7 +188,6 @@ services:
       rabbitmq: { condition: service_healthy }
       notification-db: { condition: service_healthy }
 
-  # ------------------------------------------------------------------ unidade edge (ec2-edge)
   gateway:
     image: nginx:alpine
     profiles: [edge]
@@ -209,8 +204,6 @@ services:
       timeout: 3s
       retries: 5
 
-  # RB-02: reinicia qualquer contêiner que fique "unhealthy" sem morrer (processo travado).
-  # O "restart: unless-stopped" de cada serviço cobre o processo que morre (RB-01).
   autoheal:
     image: willfarrell/autoheal:1.2.0
     profiles: [infra, broker, parking, control, notification, edge]
@@ -222,8 +215,6 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
 
-  # ------------------------------------------------------------------ testes (só com --profile testes)
-  # PostgreSQL descartável (em memória) para os testes de integração dos serviços Java
   testes-db:
     image: postgres:17-alpine
     profiles: [testes]
@@ -234,7 +225,6 @@ services:
       interval: 2s
       retries: 30
 
-  # JUnit 5: unitários + integração (PostgreSQL real e S3 do MiniStack) do Parking e do Parking Control
   testes-java:
     image: maven:3.9-eclipse-temurin-25
     profiles: [testes]
@@ -251,7 +241,6 @@ services:
     depends_on:
       testes-db: { condition: service_healthy }
 
-  # pytest da Lambda de limpeza contra o S3 do MiniStack (bucket próprio do teste)
   testes-lambda:
     image: python:3.13-slim
     profiles: [testes]
@@ -260,6 +249,15 @@ services:
       <<: *aws
     volumes:
       - ./lambda:/lambda:ro
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.57.0
+    restart: unless-stopped
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "16686:16686"
+      - "4318:4318"
 
 volumes:
   maven-cache:

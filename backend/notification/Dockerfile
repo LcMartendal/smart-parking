@@ -1,4 +1,3 @@
-# Contexto de build: raiz do repositório (precisa de contracts/)
 FROM node:22-alpine AS build
 WORKDIR /build
 COPY backend/notification/package*.json ./
@@ -16,7 +15,7 @@ COPY --from=build /build/dist ./dist
 COPY backend/notification/package.json ./
 COPY contracts /contracts
 EXPOSE 3000
-# liveness: qualquer resposta HTTP serve (banco fora dá 503 e não deve reiniciar o contêiner); processo travado não responde
+
 HEALTHCHECK --interval=10s --timeout=3s --start-period=30s --retries=5 \
   CMD wget -q -S -O /dev/null http://127.0.0.1:3000/health 2>&1 | grep -q "HTTP/" || exit 1
 CMD ["node", "dist/src/main.js"]

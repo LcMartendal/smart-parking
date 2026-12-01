@@ -10,11 +10,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/**
- * A3: ack manual depois do commit, prefetch configurável.
- * R6: o container do Spring AMQP reconecta sozinho (recoveryInterval) e não morre se a fila
- * ainda não existe.
- */
 @Configuration
 public class RabbitConfig {
 

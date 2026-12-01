@@ -7,7 +7,6 @@ export interface Usuario {
   email?: string;
 }
 
-/** Valida um JWT HS256 emitido pelo Parking. */
 export function verificarJwt(authorization: string | undefined, chave: string): Usuario {
   if (!authorization?.toLowerCase().startsWith('bearer ')) {
     throw new HttpException('token ausente', HttpStatus.UNAUTHORIZED);

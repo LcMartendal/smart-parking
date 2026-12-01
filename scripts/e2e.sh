@@ -1,16 +1,13 @@
 #!/usr/bin/env bash
-# Fluxo de ponta a ponta (doc 03, seção 6.3), só com curl e jq, pelo gateway.
-# Uso: ./scripts/e2e.sh
+
 source "$(dirname "$0")/cenarios/lib.sh"
 
 titulo "E2E: fluxo completo pelo gateway ($GW)"
 
-# 1. cadastro e login
 TOKEN=$(novo_usuario)
 [ -n "$TOKEN" ] && [ "$TOKEN" != "null" ] && ok "1. cadastro e login" || { falhou "1. cadastro e login"; resultado; }
 UID_=$(usuario_id)
 
-# 2. agendamento: 202 + Location
 JANELA=$(nova_janela)
 curl -s -D "$TMP/cab" -o "$TMP/ag" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -X POST "$GW/api/agendamentos" --data "{\"inicio\":\"$JANELA\"}" > /dev/null
@@ -20,25 +17,20 @@ AG=$(jqr .id < "$TMP/ag")
 confere "2. POST /api/agendamentos responde 202" "$COD" "202"
 confere "2. Location aponta para o agendamento" "$LOC" "/api/agendamentos/$AG"
 
-# 3. polling até CONFIRMADO
 S=$(aguardar_estado "$TOKEN" "$AG" CONFIRMADO 60)
 confere "3. agendamento confirmado" "$S" "CONFIRMADO"
 
-# 4. QR
 QR=$(api GET "/api/agendamentos/$AG/qr" "$TOKEN" | jqr .qr)
 [ -n "$QR" ] && [ "$QR" != "null" ] && ok "4. QR emitido" || falhou "4. QR emitido (HTTP $(status))"
 
-# a projeção do Parking Control recebe agendamento.confirmado de forma assíncrona
 aguardar_sql control "select status from agendamento_projetado where agendamento_id = '$AG'" CONFIRMADO 30 > /dev/null
 
-# 5. entrada na catraca com foto
 DK=$(device_key)
 FOTO=$(base64 -w0 scripts/exemplo-carro.jpg 2>/dev/null || base64 scripts/exemplo-carro.jpg | tr -d '\n')
 jq -cn --arg qr "$QR" --arg foto "$FOTO" '{qr:$qr, foto:$foto}' > "$TMP/entrada.json"
 R0=$(curl -s -o /dev/null -w '%{http_code}' -H "X-Device-Key: $DK" -H 'Content-Type: application/json' -X POST "$GW/api/catraca/entrada" --data @"$TMP/entrada.json")
 confere "5. QR recusado antes do início da janela (RN-07)" "$R0" "403"
 
-# simula a chegada do horário: move o agendamento para a janela da hora atual e emite o QR de novo
 sql parking "insert into janela(inicio, capacidade, ocupadas) values (date_trunc('hour', now()), 50, 0) on conflict do nothing;
   update agendamento set inicio = date_trunc('hour', now()), fim = date_trunc('hour', now()) + interval '1 hour' where id = '$AG'" > /dev/null
 QR=$(api GET "/api/agendamentos/$AG/qr" "$TOKEN" | jqr .qr)
@@ -55,12 +47,9 @@ confere "5. segunda entrada com o mesmo QR é recusada (sessão aberta)" "$R2" "
 R3=$(curl -s -o /dev/null -w '%{http_code}' -H "X-Device-Key: errada" -H 'Content-Type: application/json' -X POST "$GW/api/catraca/entrada" --data @"$TMP/entrada.json")
 confere "5. chave de dispositivo errada é recusada" "$R3" "401"
 
-# 6. saída
 R=$(curl -s -H "X-Device-Key: $DK" -H 'Content-Type: application/json' -X POST "$GW/api/catraca/saida" --data "{\"qr\":\"$QR\"}")
 confere "6. catraca abre na saída" "$(echo "$R" | jqr .abrir)" "true"
 
-# CQRS: o operador consulta o modelo de leitura (Parking Control), que junta agendamento + catraca.
-# A projeção guarda o horário do evento de confirmação (a janela original).
 DIA=$(sql parking "select to_char(('$JANELA'::timestamptz) at time zone 'America/Sao_Paulo', 'YYYY-MM-DD')")
 OP=$(login_operador)
 L=$(api GET "/api/operador/agendamentos?dia=$DIA" "$OP" | jq -c --arg id "$AG" '.[] | select(.id == $id)')
@@ -68,7 +57,6 @@ confere "CQRS: agendamento no modelo de leitura do operador" "$(echo "$L" | jqr 
 confere "CQRS: leitura já traz entrada e saída da catraca" \
   "$(echo "$L" | jqr '(.entradaEm != null) and (.saidaEm != null)')" "true"
 
-# 7. novo agendamento e cancelamento com reembolso (dentro de 30 min → 100%)
 AG2=$(agendar "$TOKEN" "$(nova_janela)")
 aguardar_estado "$TOKEN" "$AG2" CONFIRMADO 60 > /dev/null
 R=$(api POST "/api/agendamentos/$AG2/cancelamento" "$TOKEN")
@@ -81,7 +69,6 @@ confere "7. cobrança estornada pelo banco simulado (parking-db)" \
 confere "7. pré-autorização desfeita no Parking Control" \
   "$(aguardar_sql control "select status from agendamento_projetado where agendamento_id = '$AG2'" CANCELADO 30)" "CANCELADO"
 
-# 8. cancelamento tardio (mais de 30 min após a confirmação → 50%)
 AG3=$(agendar "$TOKEN" "$(nova_janela)")
 aguardar_estado "$TOKEN" "$AG3" CONFIRMADO 60 > /dev/null
 sql parking "update agendamento set confirmado_em = now() - interval '31 minutes' where id = '$AG3'" > /dev/null
@@ -92,7 +79,6 @@ confere "8. agendamento cancelado após o estorno" "$(aguardar_estado "$TOKEN" "
 confere "8. metade estornada (parking-db)" \
   "$(aguardar_sql parking "select status || ':' || valor_estorno from cobranca where agendamento_id = '$AG3'" "ESTORNADA:5.00" 30)" "ESTORNADA:5.00"
 
-# notificações
 sleep 2
 N=$(api GET /api/notificacoes "$TOKEN" | jqr 'length')
 info "notificações do usuário: $N"

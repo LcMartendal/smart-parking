@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# F6 – Broker fora do ar por 30 s, com agendamentos durante a parada.
-# Esperado: serviços reconectam sozinhos, outbox drena, nenhuma mensagem perdida.
+
 source "$(dirname "$0")/lib.sh"
 titulo "F6: RabbitMQ parado por 30 s"
 
@@ -8,7 +7,7 @@ INICIO=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 TOKEN=$(novo_usuario); UID_=$(usuario_id)
 JANELA=$(nova_janela)
 
-( for i in $(seq 40); do agendar "$TOKEN" "$JANELA" >> "$TMP/ids"; sleep 1; done ) &
+( for _ in $(seq 40); do agendar "$TOKEN" "$JANELA" >> "$TMP/ids"; sleep 1; done ) &
 LACO=$!
 
 sleep 5
@@ -37,7 +36,7 @@ confere "projeção do parking-control recebeu todas as confirmações" \
 
 titulo "consumidores de volta em todas as filas"
 for f in control.agendamentos notification.agendamentos notification.acessos; do
-  # as estatísticas da API de gerenciamento atualizam a cada ~5 s: espera até 30 s
+
   fim=$((SECONDS + 30))
   until C=$(curl -s -u "$MQ_AUTH" "$MQ/api/queues/%2F/$f" | jqr '.consumers // 0'); [ "$C" -gt 0 ] || [ $SECONDS -ge $fim ]; do sleep 2; done
   [ "$C" -gt 0 ] && ok "$f: $C consumidor(es)" || falhou "$f sem consumidor"

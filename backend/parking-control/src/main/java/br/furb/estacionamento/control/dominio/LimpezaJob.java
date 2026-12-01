@@ -6,10 +6,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/**
- * RF-19 / RN-18, uma vez por dia: notas e sessões fechadas mais antigas que RETENCAO_FOTOS_DIAS (as fotos
- * já foram apagadas no S3 pela Lambda, D-19) e registros técnicos mais antigos que RETENCAO_TECNICA_DIAS.
- */
 @Component
 public class LimpezaJob {
 
@@ -26,7 +22,7 @@ public class LimpezaJob {
 
     @Scheduled(cron = "${app.limpeza-cron:0 40 3 * * *}", zone = "America/Sao_Paulo")
     public void executar() {
-        // a nota é apagada junto com a sessão (on delete cascade)
+
         int sessoes = jdbc.update("delete from sessao where status = 'FECHADA' "
                 + "and entrada_em < now() - make_interval(days => ?)", retencaoFotosDias);
         int notas = jdbc.update("delete from nota where criada_em < now() - make_interval(days => ?)", retencaoFotosDias);

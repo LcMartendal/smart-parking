@@ -9,11 +9,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-/**
- * R5: dependência instável. Latência e taxa de recusa vêm de variáveis de ambiente.
- * Idempotente pela chave (tabela transacao_banco): reenviar a mesma cobrança não cobra duas vezes.
- * A espera acontece fora de qualquer transação do banco de dados.
- */
 @Component
 public class BancoSimulado implements BancoAdapter {
 
@@ -48,14 +43,14 @@ public class BancoSimulado implements BancoAdapter {
             throws InterruptedException {
         Boolean ja = resultado(chave);
         if (ja != null) {
-            return ja; // chamada repetida: mesmo resultado, sem nova cobrança
+            return ja;
         }
         Thread.sleep(latenciaMin == latenciaMax ? latenciaMin
                 : ThreadLocalRandom.current().nextLong(latenciaMin, latenciaMax + 1));
         boolean aprovada = !podeRecusar || ThreadLocalRandom.current().nextDouble() >= taxaFalha;
         jdbc.update("insert into transacao_banco(chave, tipo, valor, aprovada) values (?, ?, ?, ?) "
                 + "on conflict (chave) do nothing", chave, tipo, valor, aprovada);
-        return resultado(chave); // se outra chamada com a mesma chave gravou antes, vale a dela
+        return resultado(chave);
     }
 
     private Boolean resultado(UUID chave) {

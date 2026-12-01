@@ -2,7 +2,7 @@
 set -euo pipefail
 
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-# Lê o .env como texto (nunca como shell): senhas com símbolos não quebram
+
 carregar_env() {
   local linha chave valor
   while IFS= read -r linha || [ -n "$linha" ]; do

@@ -7,8 +7,6 @@ terraform {
   }
 }
 
-# Todos os endpoints apontam para o MiniStack. O mesmo código roda na AWS real
-# trocando apenas endpoint e credenciais (variáveis).
 provider "aws" {
   region                      = var.region
   access_key                  = var.access_key

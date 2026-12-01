@@ -5,7 +5,6 @@ import type { DataSource } from 'typeorm';
 import { config } from './config.js';
 import { esperar } from './segredos.js';
 
-// ajv e ajv-formats são CommonJS
 const require = createRequire(import.meta.url);
 const Ajv2020 = require('ajv/dist/2020').default;
 const addFormats = require('ajv-formats').default ?? require('ajv-formats');
@@ -32,7 +31,6 @@ const TIPOS = [
 type Validador = ((dado: unknown) => boolean) & { errors?: unknown };
 let validadores: Map<string, Validador> | undefined;
 
-/** Carrega os schemas de contracts/ (Ajv, JSON Schema 2020-12). */
 export function carregarContratos(dir = config.contratos): void {
   const ajv = new Ajv2020({ allErrors: true, strict: false });
   addFormats(ajv);
@@ -40,13 +38,12 @@ export function carregarContratos(dir = config.contratos): void {
   const mapa = new Map<string, Validador>();
   for (const arq of readdirSync(join(dir, 'eventos'))) {
     const schema = JSON.parse(readFileSync(join(dir, 'eventos', arq), 'utf8'));
-    const [tipo, versao] = arq.split('.'); // ex.: AgendamentoConfirmado.v2.schema.json
+    const [tipo, versao] = arq.split('.');
     if ((TIPOS as readonly string[]).includes(tipo)) mapa.set(`${tipo}.${versao}`, ajv.compile(schema));
   }
   validadores = mapa;
 }
 
-/** Valida envelope e payload pelos contratos. Inválida → MensagemInvalida (nack com requeue). */
 export function validar(corpo: Buffer): Envelope {
   if (!validadores) carregarContratos();
   let msg: any;
@@ -68,7 +65,7 @@ export function texto(m: Envelope): string {
   const p = m.payload;
   switch (m.type) {
     case 'AgendamentoConfirmado':
-      // v1 não traz o valor; v2 traz (versionamento de eventos)
+
       return `Pagamento${m.version >= 2 ? ` de R$ ${Number(p.valor).toFixed(2).replace('.', ',')}` : ''} aprovado. `
         + `Sua vaga para ${horaLocal(p.inicio)} está confirmada; o QR code já está disponível.`;
     case 'AgendamentoCancelado':
@@ -88,7 +85,6 @@ export function texto(m: Envelope): string {
   }
 }
 
-/** RF-19 / RN-18: notificações mais antigas que a retenção e registros técnicos (mensagens processadas). */
 export async function limpar(ds: DataSource): Promise<{ notificacoes: number; processadas: number }> {
   const [, notificacoes] = await ds.query(
     `delete from notificacao where criada_em < now() - make_interval(days => $1)`, [config.retencaoNotificacoesDias]);
@@ -98,11 +94,6 @@ export async function limpar(ds: DataSource): Promise<{ notificacoes: number; pr
   return { notificacoes, processadas };
 }
 
-/**
- * R1: insere o messageId e a notificação na mesma transação. Retorna false se duplicada.
- * A2: o atraso acontece antes do commit; um docker kill nesse intervalo desfaz tudo e a
- * mensagem (sem ack) é reentregue a outra réplica.
- */
 export async function processar(ds: DataSource, m: Envelope, atrasoMs = config.atrasoMs): Promise<boolean> {
   return ds.transaction(async (em) => {
     const r = await em.query(

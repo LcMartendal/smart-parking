@@ -98,6 +98,7 @@ bash iniciar.sh                   # valida, constrói, inicia e aguarda os healt
 - Login operador: `operador@estacionamento.local` / senha definida em `OPERADOR_SENHA` no seu `.env`
 - As credenciais do RabbitMQ e dos bancos são definidas no seu `.env` local, criado a partir de `.env.example`; não compartilhe esse arquivo.
 - Painel do RabbitMQ: http://localhost:15672 (`RABBITMQ_USER` / `RABBITMQ_PASSWORD`)
+- Traces distribuídos (Jaeger): http://localhost:16686
 
 **Depois de reiniciar o computador:** os contêineres voltam sozinhos, mas o MiniStack guarda o estado em memória
 e perde bucket e segredos. Rode `docker compose up infra` (o Terraform recria tudo; os serviços esperam os
@@ -155,7 +156,8 @@ Outros cenários:
 | Infraestrutura como código | Terraform cria S3, segredos, Lambda, EventBridge, IAM, VPC e as 5 EC2 simuladas | `infra/` | `docker compose down -v && docker compose up -d`, `docker compose logs infra` |
 | Versionamento de eventos | `AgendamentoConfirmado` v2 = v1 + `valor`. O Parking publica v2; o Parking Control (leitor tolerante) lê os campos da v1; o Notification valida v1 e v2 pelos próprios schemas | `contracts/eventos/AgendamentoConfirmado.v{1,2}.schema.json`, `backend/parking-control/.../dominio/Projecao.java`, `backend/notification/src/processamento.ts` | `./scripts/cenarios/bonus-versionamento.sh` |
 | Autoescala de consumidor | Réplicas do Notification = mensagens na fila ÷ 20, entre 2 e 5 | `scripts/autoescala.sh` | `./scripts/cenarios/bonus-autoescala.sh` |
-| CQRS | O Parking é o lado de comando; a consulta do operador vem do modelo de leitura do Parking Control (projeção alimentada por eventos), já com entrada e saída da catraca | `backend/parking-control/.../dominio/AcessoService.java` (`agendamentosDoDia`), `gateway/nginx.conf` | tela do operador; continua funcionando com `docker compose stop parking` |
+| CQRS | O Parking é o lado de comando; a consulta do operador vem do modelo de leitura do Parking Control (projeção alimentada por eventos), já com entrada e saída da catraca | `backend/parking-control/.../dominio/AcessoService.java` (`agendamentosDoDia`), `gateway/nginx.conf` | `./scripts/cenarios/bonus-cqrs.sh` (com o parking parado, a leitura continua) |
+| Tracing distribuído (OpenTelemetry) | Span por requisição HTTP; o `traceparent` acompanha a cobrança, o outbox e o header AMQP; Parking Control e Notification continuam o mesmo trace; spans no Jaeger | `backend/*/.../infra/Trace.java`, `Telemetria.java`, `TracingFilter.java`; `backend/notification/src/telemetria.ts`, `contexto.ts` | `./scripts/cenarios/bonus-otel.sh` e http://localhost:16686 |
 
 ## R1–R6: onde está no código
 
@@ -209,5 +211,5 @@ backend/parking/             serviço Java (+ src/test)
 backend/parking-control/     serviço Java (+ src/test)
 backend/notification/        serviço TypeScript (+ test/)
 scripts/             e2e, testes, verificação, deploy por unidade, autoescala, cenários
-docs/                PRD v5, guia do grupo, evidências (docs/historico: PRDs anteriores)
+docs/                PRD v5, guia do grupo, bonus.md, evidências (docs/historico: PRDs anteriores)
 ```

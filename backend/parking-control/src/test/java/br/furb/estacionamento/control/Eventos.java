@@ -6,7 +6,6 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
-/** Monta envelopes como os que o Parking publica, para os testes. */
 public final class Eventos {
 
     private Eventos() {}

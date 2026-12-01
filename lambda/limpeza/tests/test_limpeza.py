@@ -20,7 +20,6 @@ spec = importlib.util.spec_from_file_location("handler", pathlib.Path(__file__).
 handler = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(handler)
 
-
 @pytest.fixture
 def s3():
     cliente = boto3.client("s3", endpoint_url=ENDPOINT, region_name="sa-east-1",
@@ -35,20 +34,17 @@ def s3():
         cliente.delete_object(Bucket=BUCKET, Key=obj["Key"])
     cliente.delete_bucket(Bucket=BUCKET)
 
-
 def test_foto_recente_e_mantida_com_retencao_de_90_dias(s3):
     resultado = handler.lambda_handler({"retencao_dias": 90}, None)
     assert resultado["examinadas"] == 3
     assert resultado["removidas"] == 0
     assert len(s3.list_objects_v2(Bucket=BUCKET, Prefix="fotos/")["Contents"]) == 3
 
-
 def test_retencao_negativa_remove_todas_as_fotos_e_so_elas(s3):
     resultado = handler.lambda_handler({"retencao_dias": -1}, None)
     assert resultado["removidas"] == 3
     assert "Contents" not in s3.list_objects_v2(Bucket=BUCKET, Prefix="fotos/")
     assert len(s3.list_objects_v2(Bucket=BUCKET, Prefix="outros/")["Contents"]) == 1
-
 
 def test_evento_vazio_usa_a_variavel_de_ambiente(s3, monkeypatch):
     monkeypatch.setenv("RETENCAO_FOTOS_DIAS", "90")

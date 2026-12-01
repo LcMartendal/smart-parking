@@ -6,7 +6,6 @@ export interface Ids {
   type?: string | null;
 }
 
-/** A6: toda linha tem service, replica, correlationId, messageId e type. */
 export function log(msg: string, ids: Ids = {}, extras: Record<string, unknown> = {}): void {
   const resto = Object.entries(extras)
     .map(([k, v]) => `${k}=${v}`)
@@ -14,6 +13,6 @@ export function log(msg: string, ids: Ids = {}, extras: Record<string, unknown> 
   const linha =
     `${new Date().toISOString()} INFO service=${config.servico} replica=${config.replica} ` +
     `correlationId=${ids.correlationId ?? '-'} messageId=${ids.messageId ?? '-'} type=${ids.type ?? '-'} ` +
-    `msg="${msg.replace(/\s*[\r\n]+\s*/g, ' ')}"${resto ? ' ' + resto : ''}`; // uma linha por evento
+    `msg="${msg.replace(/\s*[\r\n]+\s*/g, ' ')}"${resto ? ' ' + resto : ''}`;
   console.log(linha);
 }

@@ -5,7 +5,6 @@ import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-/** Regras de negócio configuráveis por variável de ambiente (doc 01, seção 6). */
 @Component
 public class Regras {
 
@@ -25,7 +24,7 @@ public class Regras {
                   @Value("${TARIFA:10.00}") BigDecimal tarifa) {
         this.vagasPorJanela = vagasPorJanela;
         this.duracaoJanela = Duration.ofMinutes(janelaMin);
-        // A1: PRAZO_PAGAMENTO_SEG, se definida, substitui PRAZO_PAGAMENTO_MIN
+
         this.prazoPagamento = prazoSeg == null || prazoSeg.isBlank()
                 ? Duration.ofMinutes(prazoMin)
                 : Duration.ofSeconds(Long.parseLong(prazoSeg.trim()));

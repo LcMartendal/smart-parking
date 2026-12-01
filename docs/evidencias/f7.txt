@@ -1,20 +1,20 @@
-# f7 — 2026-11-23 20:49:23 -0300
+# f7 — 2026-12-01 20:35:22 -0300
 
 == F7: aprovação depois da expiração ==
    recriando o parking com PRAZO_PAGAMENTO_SEG=10 e banco simulado com latência de 15 s
    saudáveis: parking
-   agendamento 158fb846-e8aa-4213-828c-d2fa5ed76abb criado; ocupadas: 1
-OK      expirou em ~12 s (EXPIRADO)
+   agendamento c0ea8dad-eaec-40ed-9f9e-659cf959a309 criado; ocupadas: 1
+OK      expirou em ~10 s (EXPIRADO)
 OK      vaga liberada na expiração (0)
 OK      pré-autorização desfeita no Parking Control (EXPIRADO) (EXPIRADO)
 OK      cobrança aprovada tardiamente e depois estornada (ESTORNADA)
-   tempo total: 32 s
+   tempo total: 31 s
 OK      estorno integral (t)
 OK      motivo EXPIRACAO_TARDIA (EXPIRACAO_TARDIA)
 OK      banco simulado aprovou a cobrança uma única vez (chave = id da cobrança) (1:true)
 OK      agendamento continua EXPIRADO (não confirmou) (EXPIRADO)
-      parking-1  | 2026-11-23T23:49:50.218 INFO  service=parking replica=142f628db68c correlationId=92dff84e-fddf-401f-b9d9-797d895fde2f messageId=3009a927-139e-4441-8de1-d54fd097e6fc type=AgendamentoExpirado msg="agendamento expirado sem pagamento, vaga liberada" agendamentoId=158fb846-e8aa-4213-828c-d2fa5ed76abb
-      parking-1  | 2026-11-23T23:49:54.238 INFO  service=parking replica=142f628db68c correlationId=92dff84e-fddf-401f-b9d9-797d895fde2f messageId=- type=- msg="aprovação tardia: agendamento em EXPIRADO, estorno integral solicitado" agendamentoId=158fb846-e8aa-4213-828c-d2fa5ed76abb
+      parking-1  | 2026-12-01T23:35:48.727 INFO  service=parking replica=49c41a53c2ac correlationId=2c40be11-8eae-46b5-be9a-5d13752d714e messageId=c57fefbf-8de7-4147-bd18-ba8b4dbe5e0b type=AgendamentoExpirado msg="agendamento expirado sem pagamento, vaga liberada" agendamentoId=c0ea8dad-eaec-40ed-9f9e-659cf959a309
+      parking-1  | 2026-12-01T23:35:53.745 INFO  service=parking replica=49c41a53c2ac correlationId=2c40be11-8eae-46b5-be9a-5d13752d714e messageId=- type=- msg="aprovação tardia: agendamento em EXPIRADO, estorno integral solicitado" agendamentoId=c0ea8dad-eaec-40ed-9f9e-659cf959a309
    restaurando o parking com os valores do .env
    saudáveis: parking
 RESULTADO: OK

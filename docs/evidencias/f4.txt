@@ -1,18 +1,18 @@
-# f4 — 2026-11-23 20:47:56 -0300
+# f4 — 2026-12-01 20:33:53 -0300
 
 == F4: mensagem venenosa em control.agendamentos ==
-   mensagens na control.agendamentos.dlq antes: 3
-   payload inválido (cb2233d0-7c61-4d3f-ae6e-1d83a0a5e81d): {"routed":true}
-   JSON malformado  (7c0ffa95-f880-450a-a5de-592149495842): {"routed":true}
-   agendamento normal fa82b5b5-f515-4c0c-9323-6aa18ae6a275 criado logo depois
-OK      as duas mensagens foram para a control.agendamentos.dlq (5)
-   tentativas registradas no log para cb2233d0-7c61-4d3f-ae6e-1d83a0a5e81d: 3
-OK      cb2233d0-7c61-4d3f-ae6e-1d83a0a5e81d: tentativas antes da DLQ (3)
-   tentativas registradas no log para 7c0ffa95-f880-450a-a5de-592149495842: 3
-OK      7c0ffa95-f880-450a-a5de-592149495842: tentativas antes da DLQ (3)
-      parking-control-1  | 2026-11-23T23:47:57.228 WARN  service=parking-control replica=6fec21e7c54a correlationId=- messageId=cb2233d0-7c61-4d3f-ae6e-1d83a0a5e81d type=- msg="mensagem inválida: pay
-      parking-control-1  | 2026-11-23T23:47:57.437 WARN  service=parking-control replica=6fec21e7c54a correlationId=- messageId=cb2233d0-7c61-4d3f-ae6e-1d83a0a5e81d type=- msg="mensagem inválida: pay
-      parking-control-1  | 2026-11-23T23:47:58.040 WARN  service=parking-control replica=6fec21e7c54a correlationId=- messageId=cb2233d0-7c61-4d3f-ae6e-1d83a0a5e81d type=- msg="mensagem inválida: pay
+   mensagens na control.agendamentos.dlq antes: 2
+   payload inválido (75cfe362-4a61-4f31-ac4e-642ae16753ac): {"routed":true}
+   JSON malformado  (2eb4099e-df73-4441-a29c-76fc28449be8): {"routed":true}
+   agendamento normal a5f8b597-68c3-48be-b408-70d173d54b6b criado logo depois
+OK      as duas mensagens foram para a control.agendamentos.dlq (4)
+   tentativas registradas no log para 75cfe362-4a61-4f31-ac4e-642ae16753ac: 3
+OK      75cfe362-4a61-4f31-ac4e-642ae16753ac: tentativas antes da DLQ (3)
+   tentativas registradas no log para 2eb4099e-df73-4441-a29c-76fc28449be8: 3
+OK      2eb4099e-df73-4441-a29c-76fc28449be8: tentativas antes da DLQ (3)
+      parking-control-1  | 2026-12-01T23:33:54.722 WARN  service=parking-control replica=5ca00d08b47c correlationId=- messageId=75cfe362-4a61-4f31-ac4e-642ae16753ac type=- msg="mensagem inválida: pay
+      parking-control-1  | 2026-12-01T23:33:54.933 WARN  service=parking-control replica=5ca00d08b47c correlationId=- messageId=75cfe362-4a61-4f31-ac4e-642ae16753ac type=- msg="mensagem inválida: pay
+      parking-control-1  | 2026-12-01T23:33:55.537 WARN  service=parking-control replica=5ca00d08b47c correlationId=- messageId=75cfe362-4a61-4f31-ac4e-642ae16753ac type=- msg="mensagem inválida: pay
 OK      agendamento normal confirmado (CONFIRMADO)
 OK      projeção do agendamento normal no Parking Control (CONFIRMADO)
 OK      fila principal vazia (0)

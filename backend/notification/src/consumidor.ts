@@ -6,15 +6,11 @@ import { log } from './log.js';
 import { MensagemInvalida, processar, validar } from './processamento.js';
 import { esperar } from './segredos.js';
 import * as tentativas from './tentativas.js';
+import { context, trace } from '@opentelemetry/api';
+import { extrairContexto, iniciarSpanConsumo } from './contexto.js';
 
 export const BANCO = 'BANCO';
 
-/**
- * R4: várias réplicas consomem a mesma fila (competing consumers).
- * R6: reconecta com backoff exponencial de 1 s a 30 s; o processo nunca encerra por queda do broker.
- * A3: ack manual só depois do commit; erro ou mensagem inválida → nack com requeue, e na 3ª
- * tentativa nack sem requeue → DLQ (ver tentativas.ts).
- */
 @Injectable()
 export class Consumidor implements OnModuleInit, OnApplicationShutdown {
   conectado = false;
@@ -62,7 +58,7 @@ export class Consumidor implements OnModuleInit, OnApplicationShutdown {
       const canal = await conexao.createChannel();
       canal.on('error', (e) => log(`erro no canal: ${e.message}`));
       canal.on('close', () => {
-        // canal fechado com a conexão de pé (ex.: fila apagada): derruba a conexão para reconectar
+
         if (!this.encerrando && this.conectado) void conexao.close().catch(() => undefined);
       });
       await canal.prefetch(config.prefetch);
@@ -71,7 +67,7 @@ export class Consumidor implements OnModuleInit, OnApplicationShutdown {
         await canal.consume(fila, (m) => void this.receber(canal, m), { noAck: false });
       }
     } catch (e) {
-      this.encerrando = true; // evita que o 'close' dispare um segundo laço de reconexão
+      this.encerrando = true;
       await conexao.close().catch(() => undefined);
       this.encerrando = false;
       throw e;
@@ -93,10 +89,20 @@ export class Consumidor implements OnModuleInit, OnApplicationShutdown {
       }
       throw e;
     }
+
+    const ctx = extrairContexto(m.properties.headers);
+    const span = iniciarSpanConsumo(`consumir ${msg.type}`, ctx);
+    try {
+      await context.with(trace.setSpan(ctx, span), () => this.processarMensagem(canal, m, msg));
+    } finally {
+      span.end();
+    }
+  }
+
+  private async processarMensagem(canal: amqp.Channel, m: amqp.ConsumeMessage, msg: ReturnType<typeof validar>): Promise<void> {
     const ids = { correlationId: msg.correlationId, messageId: msg.messageId, type: msg.type };
     log('recebida', ids, { agendamentoId: msg.payload.agendamentoId });
-    // RN-16: erro transitório (banco fora, por exemplo) é repetido aqui, com espera de 0,5 s a 30 s;
-    // uma mensagem válida nunca vai para a DLQ por causa dele.
+
     for (let espera = 500; ; espera = Math.min(espera * 2, 30_000)) {
       try {
         const nova = await processar(this.ds, msg);
@@ -109,7 +115,7 @@ export class Consumidor implements OnModuleInit, OnApplicationShutdown {
         canal.ack(m);
         return;
       } catch (e) {
-        if (this.encerrando || !this.conectado) return; // canal caiu: a mensagem sem ack volta sozinha
+        if (this.encerrando || !this.conectado) return;
         log(`erro transitório, nova tentativa em ${espera} ms (RN-16): ${(e as Error).message}`, ids);
         await esperar(espera);
       }

@@ -2,7 +2,6 @@ output "bucket" {
   value = aws_s3_bucket.comprovantes.bucket
 }
 
-# Só os nomes. Os valores nunca são exibidos.
 output "segredos" {
   value = sort([for s in aws_secretsmanager_secret.segredo : s.name])
 }

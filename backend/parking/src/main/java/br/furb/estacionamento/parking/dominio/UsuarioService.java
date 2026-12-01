@@ -34,7 +34,6 @@ public class UsuarioService implements ApplicationRunner {
                 "OPERADOR", new String[] {opEmail, opSenha});
     }
 
-    /** Cria o admin e o operador iniciais, se ainda não existirem. */
     @Override
     public void run(ApplicationArguments args) {
         iniciais.forEach((perfil, cred) -> {

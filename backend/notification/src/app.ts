@@ -15,7 +15,6 @@ export class NotificacoesController {
     @Inject(Consumidor) private readonly consumidor: Consumidor,
   ) {}
 
-  /** RF-15: o usuário vê só as próprias notificações. */
   @Get('/api/notificacoes')
   async listar(@Headers('authorization') auth?: string) {
     const u = verificarJwt(auth, this.chaveJwt);

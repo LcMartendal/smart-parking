@@ -10,7 +10,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
-/** JWT de usuário (emitido pelo Parking), QR assinado e chave de dispositivo da catraca. */
 @Component
 public class Autenticacao {
 
@@ -48,14 +47,12 @@ public class Autenticacao {
         return u;
     }
 
-    /** Catraca: comparação em tempo constante. */
     public void exigirDispositivo(String chave) {
         if (chave == null || !MessageDigest.isEqual(chave.getBytes(StandardCharsets.UTF_8), chaveDispositivo)) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "chave de dispositivo inválida");
         }
     }
 
-    /** Valida o QR emitido pelo Parking. Retorna o id do agendamento. */
     public UUID lerQr(String qr, boolean checarValidade) {
         try {
             return UUID.fromString((String) Jwt.verificar(qr, chaveQr, checarValidade).get("sub"));

@@ -9,7 +9,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/** Envelope padrão (contracts/envelope.schema.json). */
 public record Envelope(String messageId, String correlationId, String type, int version, String occurredAt,
                        JsonNode payload) {
 
@@ -17,7 +16,6 @@ public record Envelope(String messageId, String correlationId, String type, int 
     private static final Set<String> CAMPOS =
             Set.of("messageId", "correlationId", "type", "version", "occurredAt", "payload");
 
-    /** Mensagem inválida levanta MensagemInvalida; o consumidor faz nack com requeue (A3). */
     public static Envelope ler(byte[] corpo) {
         JsonNode n;
         try {

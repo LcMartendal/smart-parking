@@ -1,9 +1,5 @@
 #!/usr/bin/env bash
-# Roda todos os testes automatizados (precisa da stack no ar: MiniStack, notification-db).
-#   1. Java (Parking e Parking Control): JUnit 5, unitários e de integração com PostgreSQL real e S3
-#   2. Notification: node:test contra o notification-db
-#   3. Lambda de limpeza: pytest contra o S3 do MiniStack
-# Uso: ./scripts/testes.sh
+
 source "$(dirname "$0")/cenarios/lib.sh"
 
 titulo "Java: Parking e Parking Control (JUnit 5)"

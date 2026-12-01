@@ -1,9 +1,9 @@
-# e2e — 2026-12-01 17:47:51 -0300
+# e2e — 2026-12-01 20:32:00 -0300
 
 == E2E: fluxo completo pelo gateway (http://localhost:8080) ==
 OK      1. cadastro e login
 OK      2. POST /api/agendamentos responde 202 (202)
-OK      2. Location aponta para o agendamento (/api/agendamentos/5dd53895-cfd5-4acc-a893-5d19c83edf4f)
+OK      2. Location aponta para o agendamento (/api/agendamentos/72a49d1c-76c4-4d01-9914-1ffbfce32d80)
 OK      3. agendamento confirmado (CONFIRMADO)
 OK      4. QR emitido
 OK      5. QR recusado antes do início da janela (RN-07) (403)

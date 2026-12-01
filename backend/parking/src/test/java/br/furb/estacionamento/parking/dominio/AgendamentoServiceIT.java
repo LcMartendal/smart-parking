@@ -28,7 +28,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Testes de integração da saga e do pagamento interno contra um PostgreSQL real. */
 @EnabledIfEnvironmentVariable(named = "TESTE_DB_URL", matches = ".+")
 class AgendamentoServiceIT {
 
@@ -47,7 +46,6 @@ class AgendamentoServiceIT {
         usuario = new Usuario(id, "USUARIO", id + "@teste.com");
     }
 
-    /** Uma janela futura que nenhum outro teste usa. */
     private static Instant janelaNova() {
         return Instant.now().truncatedTo(ChronoUnit.HOURS)
                 .plus(1000 + Math.floorMod(UUID.randomUUID().getMostSignificantBits(), 100_000L), ChronoUnit.HOURS);
@@ -79,7 +77,6 @@ class AgendamentoServiceIT {
                 Integer.class, tipo, agendamento.toString());
     }
 
-    /** Simula o worker entregando a cobrança ao banco. */
     private void entregar(UUID agendamento) {
         jdbc.update("update cobranca set status = 'ENVIADA_AO_BANCO', enviada_em = now() where agendamento_id = ?",
                 agendamento);
@@ -137,7 +134,7 @@ class AgendamentoServiceIT {
         assertEquals(1, eventos("AgendamentoConfirmado", ag));
         assertEquals("2", jdbc.queryForObject("select envelope->>'version' from outbox where tipo = 'AgendamentoConfirmado' "
                 + "and envelope->'payload'->>'agendamentoId' = ?", String.class, ag.toString()));
-        // reaplicar o mesmo resultado (recuperação) não tem efeito
+
         tx.executeWithoutResult(s -> servico.aplicarCobranca(cobranca(ag), true));
         assertEquals(1, eventos("AgendamentoConfirmado", ag));
     }
@@ -167,7 +164,7 @@ class AgendamentoServiceIT {
         assertEquals(0, ocupadas(inicio));
         assertEquals(1, eventos("AgendamentoExpirado", ag));
 
-        tx.executeWithoutResult(s -> servico.aplicarCobranca(cobranca(ag), true)); // aprovação chega atrasada
+        tx.executeWithoutResult(s -> servico.aplicarCobranca(cobranca(ag), true));
         assertEquals("ESTORNO_PENDENTE", statusCobranca(ag));
         assertEquals("EXPIRACAO_TARDIA", jdbc.queryForObject(
                 "select motivo_estorno from cobranca where agendamento_id = ?", String.class, ag));
@@ -178,7 +175,7 @@ class AgendamentoServiceIT {
         assertEquals(0, new BigDecimal("10.00").compareTo(estorno.valor()));
         worker.processar(estorno);
         assertEquals("ESTORNADA", statusCobranca(ag));
-        assertEquals("EXPIRADO", status(ag)); // não confirma depois de expirado
+        assertEquals("EXPIRADO", status(ag));
     }
 
     @Test
@@ -224,7 +221,7 @@ class AgendamentoServiceIT {
         BancoSimulado sempreRecusa = new BancoSimulado(jdbc, 0, 0, 1.0);
         UUID chave = UUID.randomUUID();
         assertFalse(sempreRecusa.cobrar(chave, BigDecimal.TEN));
-        // mesma chave num banco que aprovaria tudo: devolve o resultado gravado, sem cobrar de novo
+
         assertFalse(new BancoSimulado(jdbc, 0, 0, 0.0).cobrar(chave, BigDecimal.TEN));
         assertEquals(1, jdbc.queryForObject("select count(*) from transacao_banco where chave = ?", Integer.class, chave));
     }
@@ -243,7 +240,7 @@ class AgendamentoServiceIT {
             worker.pegarLote().forEach(t -> vistos.add(t.id()));
             primeiroPegou.countDown();
             try {
-                segundoTerminou.await(30, TimeUnit.SECONDS); // segura os locks enquanto o outro tenta
+                segundoTerminou.await(30, TimeUnit.SECONDS);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }

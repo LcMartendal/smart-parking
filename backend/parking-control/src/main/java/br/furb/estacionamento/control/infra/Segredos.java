@@ -7,7 +7,6 @@ import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.secretsmanager.SecretsManagerClient;
 import software.amazon.awssdk.services.secretsmanager.model.GetSecretValueRequest;
 
-/** Lê segredos do Secrets Manager (MiniStack), com retry até o Terraform ter criado. */
 public final class Segredos {
 
     private Segredos() {}

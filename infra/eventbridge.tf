@@ -1,4 +1,3 @@
-# RF-18: disparo diário da limpeza às 06:00 UTC (03:00 em Brasília).
 resource "aws_cloudwatch_event_rule" "limpeza_diaria" {
   name                = "estacionamento-limpeza-diaria"
   description         = "Dispara a limpeza de fotos antigas todos os dias"

@@ -1,15 +1,5 @@
 #!/usr/bin/env bash
-# Sobe uma unidade (= instância EC2 simulada, D-18). Faz o papel do user-data de uma instância real,
-# que o MiniStack não executa:
-#   1. confere a instância no MiniStack e os segredos no Secrets Manager;
-#   2. constrói as imagens da unidade;
-#   3. sobe os contêineres da unidade (docker compose, perfil da unidade);
-#   4. espera o health check de cada contêiner.
-# Uso: ./scripts/deploy-unidade.sh <edge|parking|control|notification|rabbitmq>
-# RB-04 (recriação simulada de instância):
-#   docker compose run --rm --entrypoint terraform infra -chdir=/infra apply -auto-approve \
-#     -state=/state/terraform.tfstate -replace='aws_instance.unidade["parking"]'
-#   ./scripts/deploy-unidade.sh parking
+
 source "$(dirname "$0")/cenarios/lib.sh"
 
 UNIDADE=${1:-}

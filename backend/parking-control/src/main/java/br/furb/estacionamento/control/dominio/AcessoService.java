@@ -23,7 +23,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Catraca (RF-09..11), consultas (RF-12, RF-13, RF-17 como modelo de leitura) e limpeza manual (RF-14). */
 @Service
 public class AcessoService {
 
@@ -45,10 +44,8 @@ public class AcessoService {
     }
 
     public LocalDate hoje() {
-        return LocalDate.now(fuso); // o contêiner roda em UTC: "hoje" é o dia local
+        return LocalDate.now(fuso);
     }
-
-    // ------------------------------------------------------------------ catraca
 
     private Projetado confirmado(UUID ag) {
         List<Projetado> r = jdbc.query("select agendamento_id, usuario_id, correlation_id, status "
@@ -58,7 +55,7 @@ public class AcessoService {
         if (r.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "agendamento desconhecido");
         }
-        if (!"CONFIRMADO".equals(r.get(0).status())) { // RN-07 / RN-17: PENDENTE ainda não abre
+        if (!"CONFIRMADO".equals(r.get(0).status())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "agendamento não confirmado (" + r.get(0).status() + ")");
         }
         return r.get(0);
@@ -78,7 +75,6 @@ public class AcessoService {
         }
     }
 
-    /** RF-09 / RN-07. */
     public Map<String, Object> entrada(UUID ag, byte[] foto) {
         Projetado p = confirmado(ag);
         Integer aberta = jdbc.queryForObject(
@@ -89,7 +85,6 @@ public class AcessoService {
         return abrirSessao(p, "QR", foto, null, null);
     }
 
-    /** RF-11 / RN-11. */
     public Map<String, Object> aberturaManual(UUID ag, String motivo, UUID operador) {
         return abrirSessao(confirmado(ag), "OPERADOR", null, motivo, operador);
     }
@@ -103,7 +98,7 @@ public class AcessoService {
             try {
                 s3.gravar(fotoKey, foto);
                 fotoStatus = "OK";
-            } catch (Exception e) { // RN-10: a entrada segue e a nota fica pendente
+            } catch (Exception e) {
                 Log.erro("falha ao gravar foto: " + e.getClass().getSimpleName(), p.correlationId().toString(), null, null);
                 fotoStatus = "PENDENTE_FOTO";
             }
@@ -115,14 +110,14 @@ public class AcessoService {
         String mid;
         try {
             mid = tx.execute(s -> {
-                // o índice único parcial garante uma sessão aberta por agendamento, mesmo em corrida (R2)
+
                 jdbc.update("insert into sessao(id, agendamento_id, usuario_id, status, origem, motivo, operador_id, "
                         + "entrada_em) values (?, ?, ?, 'ABERTA', ?, ?, ?, ?)",
                         sessaoId, p.id(), p.usuarioId(), origem, motivo, operador, Timestamp.from(agora));
                 jdbc.update("insert into nota(id, sessao_id, agendamento_id, usuario_id, foto_key, foto_status, criada_em) "
                         + "values (?, ?, ?, ?, ?, ?, ?)", notaId, sessaoId, p.id(), p.usuarioId(), chave, status,
                         Timestamp.from(agora));
-                Map<String, Object> payload = new HashMap<>(); // motivo e fotoKey podem ser nulos
+                Map<String, Object> payload = new HashMap<>();
                 payload.put("sessaoId", sessaoId.toString());
                 payload.put("agendamentoId", p.id().toString());
                 payload.put("usuarioId", p.usuarioId().toString());
@@ -134,7 +129,7 @@ public class AcessoService {
                         payload);
             });
         } catch (DuplicateKeyException e) {
-            if ("OK".equals(fotoStatus)) { // a entrada concorrente perdeu: não deixa foto órfã no bucket
+            if ("OK".equals(fotoStatus)) {
                 try {
                     s3.apagar(List.of(fotoKey));
                 } catch (Exception ignorada) {
@@ -153,7 +148,6 @@ public class AcessoService {
         return r;
     }
 
-    /** RF-10 / RN-08. */
     public Map<String, Object> saida(UUID ag) {
         Instant agora = Instant.now();
         Object[] r = tx.execute(s -> {
@@ -175,8 +169,6 @@ public class AcessoService {
         return Map.of("abrir", true, "sessaoId", r[0].toString());
     }
 
-    // ------------------------------------------------------------------ consultas
-
     private Timestamp[] intervalo(LocalDate dia) {
         return new Timestamp[] {Timestamp.from(dia.atStartOfDay(fuso).toInstant()),
                 Timestamp.from(dia.plusDays(1).atStartOfDay(fuso).toInstant())};
@@ -186,7 +178,6 @@ public class AcessoService {
         return t == null ? null : Envelope.iso(t.toInstant());
     }
 
-    /** RF-12. */
     public List<Map<String, Object>> acessosDoDia(LocalDate dia) {
         Timestamp[] d = intervalo(dia);
         return jdbc.query("select * from sessao where entrada_em >= ? and entrada_em < ? order by entrada_em",
@@ -205,10 +196,6 @@ public class AcessoService {
                 }, d[0], d[1]);
     }
 
-    /**
-     * RF-17 servido pelo modelo de leitura (CQRS): o Parking (lado de comando) não é consultado. A
-     * resposta sai da projeção montada pelos eventos e já junta a última sessão da catraca.
-     */
     public List<Map<String, Object>> agendamentosDoDia(LocalDate dia) {
         Timestamp[] d = intervalo(dia);
         return jdbc.query("select p.*, s.entrada_em, s.saida_em from agendamento_projetado p "
@@ -229,7 +216,6 @@ public class AcessoService {
                 }, d[0], d[1]);
     }
 
-    /** RF-13: o usuário vê só as suas (usuarioId != null); operador e admin veem todas. */
     public List<Map<String, Object>> notas(UUID usuarioId) {
         String sql = "select * from nota" + (usuarioId == null ? "" : " where usuario_id = ?")
                 + " order by criada_em desc limit 500";
@@ -249,7 +235,6 @@ public class AcessoService {
         }, args);
     }
 
-    /** RF-13 / RF-20: 404 se a nota não é do usuário, não tem foto ou a foto já foi apagada pela Lambda. */
     public byte[] foto(UUID notaId, UUID usuarioId) {
         List<Map<String, Object>> r = jdbc.queryForList(
                 "select usuario_id, foto_key, foto_status from nota where id = ?", notaId);
@@ -264,7 +249,6 @@ public class AcessoService {
         return conteudo;
     }
 
-    /** RF-14: apaga notas (e fotos no S3) criadas antes de `ate`. */
     public Map<String, Object> limparNotas(LocalDate ate) {
         Timestamp limite = intervalo(ate)[0];
         List<String> chaves = new ArrayList<>();

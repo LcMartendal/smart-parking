@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# F7 – Resposta tardia: prazo de pagamento 10 s (A1) e latência do banco simulado 15 s.
-# Esperado: agendamento EXPIRADO e pré-autorização desfeita; quando a aprovação chega, estorno integral.
+
 source "$(dirname "$0")/lib.sh"
 titulo "F7: aprovação depois da expiração"
 

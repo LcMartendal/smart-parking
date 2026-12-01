@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Outbox: o evento é gravado na mesma transação da mudança de estado. */
 @Component
 public class Outbox {
 
@@ -27,7 +26,6 @@ public class Outbox {
         return messageId;
     }
 
-    /** R1: true se o messageId é novo; false se a mensagem já foi processada. */
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean registrarProcessada(String messageId, String tipo) {
         return jdbc.update("insert into mensagem_processada(message_id, tipo) values (?, ?) on conflict do nothing",

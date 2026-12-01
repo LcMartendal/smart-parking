@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# F3 – Mensagem duplicada: o mesmo evento (mesmo messageId) publicado 5 vezes pela API do RabbitMQ (A5).
+
 source "$(dirname "$0")/lib.sh"
 titulo "F3: mesma mensagem publicada 5 vezes"
 

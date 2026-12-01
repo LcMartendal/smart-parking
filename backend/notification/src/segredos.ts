@@ -6,7 +6,6 @@ const cache = new Map<string, string>();
 
 export const esperar = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-/** Lê um segredo do Secrets Manager (MiniStack), com retry e backoff até ele responder. */
 export async function obterSegredo(nome: string, tentativas = 60): Promise<string> {
   const emCache = cache.get(nome);
   if (emCache) return emCache;

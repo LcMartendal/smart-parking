@@ -1,7 +1,7 @@
-# f3 — 2026-11-23 20:47:46 -0300
+# f3 — 2026-12-01 20:33:43 -0300
 
 == F3: mesma mensagem publicada 5 vezes ==
-   messageId bac5dfd8-2fd2-499f-a228-20de108a857a → agendamento.confirmado (consumido pelo notification e pelo parking-control)
+   messageId 16aea01b-5b5b-48b0-a840-f227e1a9aa30 → agendamento.confirmado (consumido pelo notification e pelo parking-control)
    publicação 1: {"routed":true}
    publicação 2: {"routed":true}
    publicação 3: {"routed":true}

@@ -2,6 +2,10 @@ package br.furb.estacionamento.parking.dominio;
 
 import br.furb.estacionamento.parking.banco.BancoAdapter;
 import br.furb.estacionamento.parking.infra.Log;
+import br.furb.estacionamento.parking.infra.Trace;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.context.Scope;
+import io.opentelemetry.context.Context;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -14,19 +18,10 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/**
- * PRD v5 2/3, seção 8.1. A cada segundo:
- * 1. Numa transação curta, pega até 20 cobranças com SELECT ... FOR UPDATE SKIP LOCKED e marca como
- *    entregues ao banco (R2: duas threads ou réplicas nunca pegam a mesma cobrança).
- * 2. Fala com o banco fora de transação, numa thread virtual por cobrança (o banco pode demorar).
- * 3. Aplica o resultado numa transação própria (AgendamentoService).
- * Recuperação: uma cobrança entregue há mais de RECUPERACAO_COBRANCA_SEGUNDOS volta ao lote; o banco é
- * idempotente pela chave, então o reenvio não cobra duas vezes.
- */
 @Component
 public class CobrancaWorker {
 
-    record Tarefa(UUID id, String status, BigDecimal valor) {}
+    record Tarefa(UUID id, String status, BigDecimal valor, String traceparent) {}
 
     private final JdbcTemplate jdbc;
     private final TransactionTemplate tx;
@@ -60,12 +55,14 @@ public class CobrancaWorker {
     }
 
     List<Tarefa> pegarLote() {
-        List<Tarefa> lote = jdbc.query("select id, status, coalesce(valor_estorno, valor) as valor from cobranca "
+        List<Tarefa> lote = jdbc.query("select id, status, coalesce(valor_estorno, valor) as valor, traceparent "
+                + "from cobranca "
                 + "where status = 'PENDENTE' "
                 + "   or (status in ('ENVIADA_AO_BANCO', 'ESTORNO_PENDENTE') "
                 + "       and (enviada_em is null or enviada_em < now() - make_interval(secs => ?))) "
                 + "order by atualizada_em limit 20 for update skip locked",
-                (rs, i) -> new Tarefa((UUID) rs.getObject("id"), rs.getString("status"), rs.getBigDecimal("valor")),
+                (rs, i) -> new Tarefa((UUID) rs.getObject("id"), rs.getString("status"), rs.getBigDecimal("valor"),
+                        rs.getString("traceparent")),
                 recuperacaoSeg);
         for (Tarefa t : lote) {
             jdbc.update("update cobranca set status = case when status = 'PENDENTE' then 'ENVIADA_AO_BANCO' "
@@ -75,9 +72,19 @@ public class CobrancaWorker {
     }
 
     void processar(Tarefa t) {
+        Span span = Trace.tracer().spanBuilder("cobrança " + t.status().toLowerCase())
+                .setParent(Trace.contexto(t.traceparent())).startSpan();
+        try (Scope s = span.storeInContext(Context.current()).makeCurrent()) {
+            processarComContexto(t);
+        } finally {
+            span.end();
+        }
+    }
+
+    private void processarComContexto(Tarefa t) {
         try {
             if ("ESTORNO_PENDENTE".equals(t.status())) {
-                // chave derivada da cobrança: nunca se confunde com a chave da cobrança
+
                 UUID chave = UUID.nameUUIDFromBytes(("estorno:" + t.id()).getBytes(StandardCharsets.UTF_8));
                 banco.estornar(chave, t.valor());
                 agendamentos.aplicarEstorno(t.id());
@@ -87,7 +94,7 @@ public class CobrancaWorker {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (Exception e) {
-            // não derruba o worker: a cobrança volta ao lote pela recuperação
+
             Log.erro("worker de cobrança: falha na cobrança " + t.id() + " (" + e.getMessage() + ")", null, null, null);
         }
     }

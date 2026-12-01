@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Testes unitários do QR e da chave de dispositivo (RN-07). Sem banco. */
 class JwtTest {
 
     private final Autenticacao auth = new Autenticacao("chave-jwt", "chave-qr", "chave-catraca");
@@ -42,7 +41,7 @@ class JwtTest {
         String vencido = qr(ag, agora() - 7200, agora() - 10, "chave-qr");
         ResponseStatusException e = assertThrows(ResponseStatusException.class, () -> auth.lerQr(vencido, true));
         assertEquals("QR expirado", e.getReason());
-        assertEquals(ag, auth.lerQr(vencido, false)); // a saída aceita QR vencido
+        assertEquals(ag, auth.lerQr(vencido, false));
     }
 
     @Test

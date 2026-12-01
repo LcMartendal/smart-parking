@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Outbox: o evento é gravado na mesma transação da mudança de estado e publicado pelo OutboxRelay. */
 @Component
 public class Outbox {
 
@@ -28,8 +27,9 @@ public class Outbox {
                          Map<String, Object> payload) {
         ObjectNode env = Envelope.novo(tipo, versao, correlationId, payload);
         String messageId = env.get("messageId").asText();
-        jdbc.update("insert into outbox(message_id, routing_key, tipo, envelope) values (?, ?, ?, ?::jsonb)",
-                UUID.fromString(messageId), routingKey, tipo, env.toString());
+        jdbc.update("insert into outbox(message_id, routing_key, tipo, envelope, traceparent) "
+                        + "values (?, ?, ?, ?::jsonb, ?)",
+                UUID.fromString(messageId), routingKey, tipo, env.toString(), Trace.traceparentAtual());
         return messageId;
     }
 }

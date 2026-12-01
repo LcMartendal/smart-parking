@@ -6,7 +6,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/** RF-19 / RN-18: apaga registros técnicos antigos (outbox já publicada) uma vez por dia. */
 @Component
 public class LimpezaJob {
 

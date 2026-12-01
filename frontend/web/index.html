@@ -3,10 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1b1e23">
+  <meta name="theme-color" content="#f5c400">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Reserve uma vaga de estacionamento por hora e entre pela catraca com QR code.">
   <title>Estacionamento</title>
   <link rel="stylesheet" href="estilo.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
 </head>
 <body>
   <header class="topo">
@@ -27,7 +29,6 @@
   <main>
     <div id="aviso" role="status" aria-live="polite" hidden></div>
 
-    <!-- login e cadastro -->
     <section id="tela-login" class="entrada">
       <div class="apresentacao">
         <h2 class="chamada">Reserve uma vaga por hora.</h2>
@@ -54,29 +55,35 @@
       </div>
     </section>
 
-    <!-- usuário -->
     <section id="tela-usuario" hidden>
+      <section id="proxima" class="proxima" aria-labelledby="proxima-titulo" hidden>
+        <h2 id="proxima-titulo">Sua próxima vaga</h2>
+        <p id="proxima-hora" class="proxima-hora"></p>
+        <button id="proxima-qr" class="secundario" type="button">Ver QR de entrada</button>
+      </section>
+
       <div class="bloco">
-        <h2>Agendar vaga</h2>
+        <h2>Reservar vaga</h2>
         <form id="form-agendar" class="linha">
           <label>Dia <input name="dia" type="date" required></label>
           <label>Hora <select name="hora" required></select></label>
-          <button class="primario" type="submit">Agendar (R$ 10,00)</button>
+          <button class="primario" type="submit">Reservar por R$ 10,00</button>
         </form>
       </div>
 
       <div class="bloco">
-        <h2>Meus agendamentos</h2>
+        <h2>Suas reservas</h2>
         <div class="tabela">
           <table class="cartoes">
-            <thead><tr><th>Janela</th><th>Status</th><th><span class="sr">Ações</span></th></tr></thead>
+            <caption class="sr">Reservas de vaga</caption>
+            <thead><tr><th>Horário</th><th>Status</th><th><span class="sr">Ações</span></th></tr></thead>
             <tbody id="lista-agendamentos"></tbody>
           </table>
         </div>
       </div>
 
-      <div id="qr-caixa" class="ingresso" hidden>
-        <p class="ingresso-titulo">QR code de entrada</p>
+      <div id="qr-caixa" class="ingresso" role="region" aria-labelledby="qr-titulo" tabindex="-1" hidden>
+        <h2 id="qr-titulo" class="ingresso-titulo">QR code de entrada</h2>
         <div id="qr"></div>
         <p class="pequeno">Válido até <span id="qr-validade"></span></p>
         <details>
@@ -92,13 +99,12 @@
           <ul id="lista-notificacoes" class="lista"></ul>
         </div>
         <div class="bloco">
-          <h2>Notas</h2>
+          <h2>Histórico de entradas</h2>
           <ul id="lista-notas" class="lista"></ul>
         </div>
       </div>
     </section>
 
-    <!-- operador e admin -->
     <section id="tela-operador" hidden>
       <div class="bloco">
         <p class="pequeno"><a href="catraca.html">Abrir o simulador de catraca</a></p>
@@ -111,10 +117,11 @@
       </div>
 
       <div class="bloco">
-        <h2>Agendamentos do dia</h2>
+        <h2>Reservas do dia</h2>
         <div class="tabela">
           <table>
-            <thead><tr><th>Janela</th><th>Status</th><th>Agendamento</th></tr></thead>
+            <caption class="sr">Reservas do dia escolhido</caption>
+            <thead><tr><th>Horário</th><th>Status</th><th>Reserva</th></tr></thead>
             <tbody id="op-agendamentos"></tbody>
           </table>
         </div>
@@ -124,7 +131,8 @@
         <h2>Entradas do dia</h2>
         <div class="tabela">
           <table>
-            <thead><tr><th>Entrada</th><th>Saída</th><th>Origem</th><th>Agendamento</th></tr></thead>
+            <caption class="sr">Entradas e saídas do dia escolhido</caption>
+            <thead><tr><th>Entrada</th><th>Saída</th><th>Origem</th><th>Reserva</th></tr></thead>
             <tbody id="op-acessos"></tbody>
           </table>
         </div>
@@ -134,15 +142,15 @@
         <h2>Abrir cancela manualmente</h2>
         <p class="pequeno">Use quando o QR não for lido. A abertura fica registrada com o motivo e o seu usuário.</p>
         <form id="form-manual">
-          <label>Id do agendamento <input name="agendamentoId" required></label>
+          <label>Id da reserva <input name="agendamentoId" required></label>
           <label>Motivo <input name="motivo" minlength="3" required placeholder="Ex.: QR ilegível"></label>
           <button class="primario" type="submit">Abrir cancela</button>
         </form>
       </div>
 
       <div id="area-admin" class="bloco perigo-bloco" hidden>
-        <h2>Limpar notas e fotos</h2>
-        <p class="pequeno">Apaga as notas e as fotos anteriores à data. Não dá para desfazer.</p>
+        <h2>Apagar entradas antigas</h2>
+        <p class="pequeno">Apaga as notas e as fotos anteriores à data escolhida. Não dá para desfazer.</p>
         <form id="form-limpeza" class="linha">
           <label>Apagar anteriores a <input name="ate" type="date" required></label>
           <button class="perigo" type="submit">Limpar</button>
@@ -151,6 +159,6 @@
     </section>
   </main>
 
-  <script src="app.js"></script>
+  <script src="app.js" defer></script>
 </body>
 </html>

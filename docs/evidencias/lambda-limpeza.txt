@@ -1,11 +1,11 @@
-# lambda-limpeza — 2026-11-23 20:50:46 -0300
+# lambda-limpeza — 2026-12-01 20:36:45 -0300
 
 == Lambda de limpeza de fotos e EventBridge ==
-   nota a637dcb2-6914-4451-a79d-0201f117fc3d, foto s3://estacionamento-comprovantes/fotos/b528a171-9772-4701-9b9d-1a9a6a73abbc.jpg
+   nota 4da15459-292d-46cd-8a80-532c41c48e2d, foto s3://estacionamento-comprovantes/fotos/aa34c01b-3497-4250-ae6f-7037e4191f7e.jpg
 OK      foto acessível antes da limpeza (200)
 
 == Lambda invocada (retencao_dias=-1: tudo em fotos/ é antigo) ==
-   resposta da Lambda: {"bucket": "estacionamento-comprovantes", "corte": "2026-11-24T23:50:54.281138+00:00", "examinadas": 3, "removidas": 3}
+   resposta da Lambda: {"bucket": "estacionamento-comprovantes", "corte": "2026-12-02T23:36:52.000231+00:00", "examinadas": 3, "removidas": 3}
 OK      Lambda apagou fotos (3)
 OK      objeto sumiu do S3 (404)
 OK      RF-20: foto da nota responde 404 (e não 500) (404)

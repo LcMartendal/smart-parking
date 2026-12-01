@@ -4,7 +4,7 @@ server:
 spring:
   web:
     error:
-      include-message: always   # Spring Boot 4: substitui server.error.include-message (ignorada)
+      include-message: always
   application:
     name: parking-control
   main:
@@ -12,10 +12,10 @@ spring:
   datasource:
     url: jdbc:postgresql://${DB_HOST:control-db}:${DB_PORT:5432}/${DB_NAME:control}
     username: ${DB_USER:control}
-    # password: definido em ControlApplication a partir do Secrets Manager
+
     hikari:
       maximum-pool-size: 10
-      # banco fora: falha em 2 s (o /health responde 503 a tempo e o autoheal não confunde com travamento)
+
       connection-timeout: 2000
   flyway:
     enabled: true

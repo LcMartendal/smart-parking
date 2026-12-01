@@ -15,7 +15,6 @@ import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.ObjectIdentifier;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
-/** Fotos das entradas no S3 (MiniStack). Endereçamento por caminho, como o MiniStack espera. */
 @Component
 public class Armazenamento {
 
@@ -38,11 +37,10 @@ public class Armazenamento {
         s3.putObject(b -> b.bucket(bucket).key(chave).contentType("image/jpeg"), RequestBody.fromBytes(conteudo));
     }
 
-    /** RF-20: null quando o objeto não existe mais (apagado pela Lambda de limpeza). */
     public byte[] ler(String chave) {
         try {
             return s3.getObjectAsBytes(b -> b.bucket(bucket).key(chave)).asByteArray();
-        } catch (S3Exception e) { // NoSuchKey ou 404 genérico, conforme o emulador
+        } catch (S3Exception e) {
             if (e instanceof NoSuchKeyException || e.statusCode() == 404) {
                 return null;
             }

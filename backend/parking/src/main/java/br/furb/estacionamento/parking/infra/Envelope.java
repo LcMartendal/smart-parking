@@ -7,7 +7,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.UUID;
 
-/** Envelope padrão (contracts/envelope.schema.json). O Parking só publica, não consome. */
 public final class Envelope {
 
     public static final ObjectMapper JSON = new ObjectMapper();
