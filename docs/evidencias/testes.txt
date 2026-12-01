@@ -1,0 +1,19 @@
+# testes — 2026-12-01 17:46:32 -0300
+
+== Java: Parking e Parking Control (JUnit 5) ==
+   parking: 16 testes, 0 falhas, 0 erros, 0 pulados
+OK      parking: todos passaram
+   parking-control: 23 testes, 0 falhas, 0 erros, 0 pulados
+OK      parking-control: todos passaram
+
+== Notification (node:test) ==
+   # pass 5
+   # fail 0
+OK      notification: falhas (0)
+
+== Lambda de limpeza (pytest) ==
+   
+   -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+   3 passed, 1 warning in 0.86s
+OK      lambda: todos passaram
+RESULTADO: OK

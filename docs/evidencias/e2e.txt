@@ -1,0 +1,35 @@
+# e2e — 2026-12-01 17:47:51 -0300
+
+== E2E: fluxo completo pelo gateway (http://localhost:8080) ==
+OK      1. cadastro e login
+OK      2. POST /api/agendamentos responde 202 (202)
+OK      2. Location aponta para o agendamento (/api/agendamentos/5dd53895-cfd5-4acc-a893-5d19c83edf4f)
+OK      3. agendamento confirmado (CONFIRMADO)
+OK      4. QR emitido
+OK      5. QR recusado antes do início da janela (RN-07) (403)
+OK      5. catraca abre na entrada (true)
+OK      5. nota com foto (OK)
+OK      5. foto da nota baixada do S3 (200/2902)
+OK      5. segunda entrada com o mesmo QR é recusada (sessão aberta) (409)
+OK      5. chave de dispositivo errada é recusada (401)
+OK      6. catraca abre na saída (true)
+OK      CQRS: agendamento no modelo de leitura do operador (CONFIRMADO)
+OK      CQRS: leitura já traz entrada e saída da catraca (true)
+OK      7. cancelamento aceito (202) (202)
+OK      7. reembolso de 100% dentro da janela de cancelamento (1)
+OK      7. agendamento cancelado após o estorno (CANCELADO)
+OK      7. cobrança estornada pelo banco simulado (parking-db) (ESTORNADA:10.00)
+OK      7. pré-autorização desfeita no Parking Control (CANCELADO)
+OK      8. cancelamento tardio aceito (202) (202)
+OK      8. reembolso de 50% fora da janela de cancelamento (0.5)
+OK      8. agendamento cancelado após o estorno (CANCELADO)
+OK      8. metade estornada (parking-db) (ESTORNADA:5.00)
+   notificações do usuário: 7
+OK      notificações recebidas (confirmado x3, entrada, saída, cancelado x2)
+
+== estado final nos bancos ==
+   parking:      CANCELADO|2 CONFIRMADO|1 
+   control:      FECHADA|QR 
+   cobranças:    APROVADA|1 ESTORNADA|2 
+   notification: AgendamentoCancelado|2 AgendamentoConfirmado|3 EntradaRegistrada|1 SaidaRegistrada|1 
+RESULTADO: OK

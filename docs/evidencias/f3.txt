@@ -1,0 +1,16 @@
+# f3 — 2026-11-23 20:47:46 -0300
+
+== F3: mesma mensagem publicada 5 vezes ==
+   messageId bac5dfd8-2fd2-499f-a228-20de108a857a → agendamento.confirmado (consumido pelo notification e pelo parking-control)
+   publicação 1: {"routed":true}
+   publicação 2: {"routed":true}
+   publicação 3: {"routed":true}
+   publicação 4: {"routed":true}
+   publicação 5: {"routed":true}
+OK      notification: 1 notificação (1)
+OK      notification: 1 linha em mensagem_processada (1)
+OK      parking-control: 1 linha em mensagem_processada (1)
+OK      parking-control: 1 agendamento projetado (1)
+OK      notification: 4 'duplicada, ignorada' no log (4)
+OK      parking-control: 4 'duplicada, ignorada' no log (4)
+RESULTADO: OK

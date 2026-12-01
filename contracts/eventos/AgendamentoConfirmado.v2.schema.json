@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://estacionamento.furb/contracts/eventos/AgendamentoConfirmado.v2.schema.json",
+  "title": "AgendamentoConfirmado v2",
+  "description": "v2 = v1 + valor pago. Só acrescenta campo: quem conhece apenas a v1 continua lendo os campos da v1.",
+  "allOf": [
+    { "$ref": "../envelope.schema.json" },
+    {
+      "type": "object",
+      "properties": {
+        "type": { "const": "AgendamentoConfirmado" },
+        "version": { "const": 2 },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["agendamentoId","usuarioId","inicio","fim","confirmadoEm","valor"],
+          "properties": { "agendamentoId": { "type": "string", "format": "uuid" }, "usuarioId": { "type": "string", "format": "uuid" }, "inicio": { "type": "string", "format": "date-time" }, "fim": { "type": "string", "format": "date-time" }, "confirmadoEm": { "type": "string", "format": "date-time" }, "valor": { "type": "number", "minimum": 0 } }
+        }
+      }
+    }
+  ]
+}

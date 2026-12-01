@@ -1,0 +1,42 @@
+server:
+  port: 8080
+
+spring:
+  web:
+    error:
+      include-message: always   # Spring Boot 4: substitui server.error.include-message (ignorada)
+  application:
+    name: parking
+  main:
+    banner-mode: off
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:parking-db}:${DB_PORT:5432}/${DB_NAME:parking}
+    username: ${DB_USER:parking}
+    # password: definido em ParkingApplication a partir do Secrets Manager
+    hikari:
+      maximum-pool-size: 20
+      # banco fora: falha em 2 s (o /health responde 503 a tempo e o autoheal não confunde com travamento)
+      connection-timeout: 2000
+  flyway:
+    enabled: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:rabbitmq}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    connection-timeout: 3s
+    publisher-confirm-type: simple
+    requested-heartbeat: 10s
+
+app:
+  exchange: ${RABBITMQ_EXCHANGE:estacionamento}
+  outbox-intervalo-ms: ${OUTBOX_INTERVALO_MS:500}
+  expiracao-intervalo-ms: ${EXPIRACAO_INTERVALO_MS:2000}
+  cobranca-intervalo-ms: ${COBRANCA_INTERVALO_MS:1000}
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSS} %-5level %msg%n"
+  level:
+    org.springframework.amqp.rabbit.listener: WARN
+    org.springframework.amqp.rabbit.connection: WARN

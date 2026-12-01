@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1b1e23">
+  <title>Simulador de catraca · Estacionamento</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="marca">
+      <svg class="sinal" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="19" fill="#f5c400"/>
+        <text x="20" y="28" text-anchor="middle" font-size="26" font-weight="700" fill="#1b1e23"
+              font-family="Bahnschrift, 'Arial Narrow', Arial, sans-serif">P</text>
+      </svg>
+      <h1>Simulador de catraca</h1>
+    </div>
+    <a class="link-topo" href="index.html">Voltar ao sistema</a>
+  </header>
+
+  <main>
+    <div id="status" role="status" aria-live="polite">Ligue a câmera para começar.</div>
+
+    <div class="simulador">
+      <section class="bloco">
+        <h2>Câmera</h2>
+        <p class="pequeno">Aponte a câmera para o QR code na tela do celular. Depois tire a foto da frente do carro.</p>
+        <video id="video" playsinline muted></video>
+        <div class="linha-botoes">
+          <button id="btn-camera" class="primario" type="button">Ligar câmera</button>
+          <button id="btn-foto" class="secundario" type="button" disabled>Tirar foto do carro</button>
+        </div>
+        <img id="previa" alt="Foto do carro capturada" hidden>
+        <canvas id="canvas" hidden></canvas>
+      </section>
+
+      <section class="bloco">
+        <h2>Catraca</h2>
+        <label>Chave do dispositivo
+          <input id="chave" type="password" autocomplete="off" placeholder="Carregue a chave pelo terminal e cole aqui">
+        </label>
+        <details class="ajuda-chave">
+          <summary>Como carregar a chave automaticamente?</summary>
+          <p class="pequeno">Na pasta raiz do projeto, execute este comando no Git Bash:</p>
+          <code>./scripts/infra/copiar-chave-catraca.sh</code>
+          <p class="pequeno">O script consulta o segredo no MiniStack e copia o valor para a área de transferência. Depois, volte aqui e pressione Ctrl+V no campo acima. A chave não fica gravada no navegador.</p>
+        </details>
+        <label>Código do QR code
+          <textarea id="qr" rows="3" placeholder="A câmera preenche sozinha, ou cole o código aqui"></textarea>
+        </label>
+        <div class="linha-botoes">
+          <button id="btn-entrada" class="primario" type="button">Registrar entrada</button>
+          <button id="btn-saida" class="secundario" type="button">Registrar saída</button>
+        </div>
+        <div id="resultado" class="resultado" hidden></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="catraca.js"></script>
+</body>
+</html>

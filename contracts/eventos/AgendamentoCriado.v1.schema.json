@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://estacionamento.furb/contracts/eventos/AgendamentoCriado.v1.schema.json",
+  "title": "AgendamentoCriado v1",
+  "description": "Routing key agendamento.criado. Cria a pré-autorização PENDENTE no Parking Control (RN-17).",
+  "allOf": [
+    { "$ref": "../envelope.schema.json" },
+    {
+      "type": "object",
+      "properties": {
+        "type": { "const": "AgendamentoCriado" },
+        "version": { "const": 1 },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["agendamentoId","usuarioId","inicio","fim","expiraEm"],
+          "properties": { "agendamentoId": { "type": "string", "format": "uuid" }, "usuarioId": { "type": "string", "format": "uuid" }, "inicio": { "type": "string", "format": "date-time" }, "fim": { "type": "string", "format": "date-time" }, "expiraEm": { "type": "string", "format": "date-time" } }
+        }
+      }
+    }
+  ]
+}

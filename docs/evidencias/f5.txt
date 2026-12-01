@@ -1,0 +1,13 @@
+# f5 — 2026-11-23 20:48:08 -0300
+
+== F5: 100 requisições simultâneas para 10 vagas ==
+   janela 2030-08-10T03:00:00Z: {"inicio":"2030-08-10T03:00:00Z","capacidade":10,"ocupadas":0}
+   disparando 100 POST /api/agendamentos em paralelo
+   respostas:      10 202      90 409 
+OK      respostas 202 (10)
+OK      respostas 409 (90)
+OK      janela.ocupadas (10)
+OK      agendamentos gravados para a janela (10)
+OK      ocupadas continua 10 depois dos pagamentos (10)
+   estados: CONFIRMADO=10 
+RESULTADO: OK

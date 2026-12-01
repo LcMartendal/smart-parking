@@ -1,0 +1,22 @@
+# bonus-autoescala — 2026-11-23 20:54:56 -0300
+
+== Bônus: autoescala do notification pelo tamanho da fila ==
+   consumidor lento: recriando o notification (2 réplicas) com NOTIFICATION_ATRASO_MS=3000
+   saudáveis: notification
+   autoescalador ligado (log em C:/Users/luizc/AppData/Local/Temp/tmp.nNhHQOYZ4n/autoescala.log)
+   publicando 200 eventos AgendamentoConfirmado de uma vez (usuário d137a697-f1b2-4550-a598-a131d2c2b424)
+Error response from daemon: No such container: fc6ec80d6febd0b0328485189f7a1ee0aef0b9acb5f82e9d662ac42a3648dc23
+   log do autoescalador:
+      20:55:13  fila=200  réplicas=2  → escalando para 5
+      20:55:28  fila=70   réplicas=5  → escalando para 4
+      20:55:34  fila=0    réplicas=4  → escalando para 3
+      20:55:40  fila=0    réplicas=3  → escalando para 2
+OK      subiu réplicas com a fila cheia (pico: 5)
+OK      voltou para 2 réplicas com a fila vazia (2)
+OK      todas as notificações gravadas (200)
+OK      nenhuma duplicada (0)
+   carga por réplica: 0f8b7e0e738c=60 7209bb63e140=20 a89a8c711043=60 af2d15604dc4=30 fc6ec80d6feb=30 
+OK      réplicas criadas pelo autoescalador também trabalharam (5 réplicas)
+   restaurando o notification (NOTIFICATION_ATRASO_MS do .env, 2 réplicas)
+   saudáveis: notification
+RESULTADO: OK

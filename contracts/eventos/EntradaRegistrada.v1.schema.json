@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://estacionamento.furb/contracts/eventos/EntradaRegistrada.v1.schema.json",
+  "title": "EntradaRegistrada v1",
+  "allOf": [
+    { "$ref": "../envelope.schema.json" },
+    {
+      "type": "object",
+      "properties": {
+        "type": { "const": "EntradaRegistrada" },
+        "version": { "const": 1 },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["sessaoId","agendamentoId","usuarioId","origem","registradaEm"],
+          "properties": { "sessaoId": { "type": "string", "format": "uuid" }, "agendamentoId": { "type": "string", "format": "uuid" }, "usuarioId": { "type": "string", "format": "uuid" }, "origem": { "enum": ["QR", "OPERADOR"] }, "motivo": { "type": ["string", "null"] }, "fotoKey": { "type": ["string", "null"] }, "registradaEm": { "type": "string", "format": "date-time" } }
+        }
+      }
+    }
+  ]
+}

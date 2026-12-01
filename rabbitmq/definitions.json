@@ -1,0 +1,26 @@
+{
+  "rabbit_version": "4.1.0",
+  "vhosts": [{ "name": "/" }],
+  "exchanges": [
+    { "name": "estacionamento", "vhost": "/", "type": "topic", "durable": true, "auto_delete": false, "internal": false, "arguments": {} },
+    { "name": "estacionamento.dlx", "vhost": "/", "type": "direct", "durable": true, "auto_delete": false, "internal": false, "arguments": {} }
+  ],
+  "queues": [
+    { "name": "control.agendamentos", "vhost": "/", "durable": true, "auto_delete": false, "arguments": { "x-queue-type": "quorum", "x-delivery-limit": 3, "x-dead-letter-exchange": "estacionamento.dlx", "x-dead-letter-routing-key": "control.agendamentos" } },
+    { "name": "notification.agendamentos", "vhost": "/", "durable": true, "auto_delete": false, "arguments": { "x-queue-type": "quorum", "x-delivery-limit": 3, "x-dead-letter-exchange": "estacionamento.dlx", "x-dead-letter-routing-key": "notification.agendamentos" } },
+    { "name": "notification.acessos", "vhost": "/", "durable": true, "auto_delete": false, "arguments": { "x-queue-type": "quorum", "x-delivery-limit": 3, "x-dead-letter-exchange": "estacionamento.dlx", "x-dead-letter-routing-key": "notification.acessos" } },
+    { "name": "control.agendamentos.dlq", "vhost": "/", "durable": true, "auto_delete": false, "arguments": { "x-queue-type": "quorum" } },
+    { "name": "notification.agendamentos.dlq", "vhost": "/", "durable": true, "auto_delete": false, "arguments": { "x-queue-type": "quorum" } },
+    { "name": "notification.acessos.dlq", "vhost": "/", "durable": true, "auto_delete": false, "arguments": { "x-queue-type": "quorum" } }
+  ],
+  "bindings": [
+    { "source": "estacionamento", "vhost": "/", "destination": "control.agendamentos", "destination_type": "queue", "routing_key": "agendamento.*", "arguments": {} },
+    { "source": "estacionamento", "vhost": "/", "destination": "notification.agendamentos", "destination_type": "queue", "routing_key": "agendamento.confirmado", "arguments": {} },
+    { "source": "estacionamento", "vhost": "/", "destination": "notification.agendamentos", "destination_type": "queue", "routing_key": "agendamento.cancelado", "arguments": {} },
+    { "source": "estacionamento", "vhost": "/", "destination": "notification.agendamentos", "destination_type": "queue", "routing_key": "agendamento.expirado", "arguments": {} },
+    { "source": "estacionamento", "vhost": "/", "destination": "notification.acessos", "destination_type": "queue", "routing_key": "acesso.*", "arguments": {} },
+    { "source": "estacionamento.dlx", "vhost": "/", "destination": "control.agendamentos.dlq", "destination_type": "queue", "routing_key": "control.agendamentos", "arguments": {} },
+    { "source": "estacionamento.dlx", "vhost": "/", "destination": "notification.agendamentos.dlq", "destination_type": "queue", "routing_key": "notification.agendamentos", "arguments": {} },
+    { "source": "estacionamento.dlx", "vhost": "/", "destination": "notification.acessos.dlq", "destination_type": "queue", "routing_key": "notification.acessos", "arguments": {} }
+  ]
+}

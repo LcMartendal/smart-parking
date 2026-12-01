@@ -1,0 +1,27 @@
+# Variáveis locais e segredos
+.env
+.env.*
+!.env.example
+
+# Terraform: estado e diretório de trabalho (o lockfile deve ser versionado)
+**/.terraform/
+*.tfstate
+*.tfstate.*
+
+# Dependências e artefatos de build
+**/node_modules/
+**/dist/
+**/target/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# IDE e sistema operacional
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Pacotes e backups compactados (não são código-fonte)
+*.zip

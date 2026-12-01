@@ -1,0 +1,31 @@
+# f6 — 2026-11-23 20:48:21 -0300
+
+== F6: RabbitMQ parado por 30 s ==
+   docker compose stop rabbitmq
+   outbox do parking com pendentes durante a queda: 19
+OK      eventos acumulados na outbox durante a queda (19)
+   health do parking durante a queda: {"replica":"c4a4aabdf0ea","service":"parking","status":"UP","broker":"DOWN","db":"UP"}
+   docker compose start rabbitmq (após ~30 s)
+   saudáveis: rabbitmq
+   agendamentos aceitos (202) durante o teste: 40
+OK      outbox do parking drenada (0)
+OK      todos os agendamentos confirmados (40)
+OK      uma notificação por confirmação (nenhuma perdida) (40)
+OK      projeção do parking-control recebeu todas as confirmações (40)
+
+== consumidores de volta em todas as filas ==
+OK      control.agendamentos: 1 consumidor(es)
+OK      notification.agendamentos: 2 consumidor(es)
+OK      notification.acessos: 2 consumidor(es)
+
+== reconexão nos logs (sem reinício manual) ==
+OK      parking reconectou (4 linhas)
+      parking-1  | 2026-11-23T23:49:06.696 INFO  service=parking replica=c4a4aabdf0ea correlationId=- messageId=- type=- msg="conectado ao RabbitMQ"
+      parking-1  | 2026-11-23T23:49:06.712 INFO  service=parking replica=c4a4aabdf0ea correlationId=- messageId=- type=- msg="broker de volta; drenando outbox"
+OK      parking-control reconectou (4 linhas)
+      parking-control-1  | 2026-11-23T23:48:28.326 WARN  service=parking-control replica=6fec21e7c54a correlationId=- messageId=- type=- msg="conexão com o RabbitMQ perdida; reconectando"
+      parking-control-1  | 2026-11-23T23:49:10.453 INFO  service=parking-control replica=6fec21e7c54a correlationId=- messageId=- type=- msg="conectado ao RabbitMQ"
+OK      notification reconectou (4 linhas)
+      notification-1  | 2026-11-23T23:49:13.731Z INFO service=notification replica=306dbd174331 correlationId=- messageId=- type=- msg="conectado ao RabbitMQ, consumindo notification.agendamentos, notification.acessos (prefetch=10)"
+      notification-2  | 2026-11-23T23:49:14.630Z INFO service=notification replica=839eb300cac3 correlationId=- messageId=- type=- msg="conectado ao RabbitMQ, consumindo notification.agendamentos, notification.acessos (prefetch=10)"
+RESULTADO: OK

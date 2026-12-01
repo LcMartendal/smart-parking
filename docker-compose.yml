@@ -1,0 +1,271 @@
+name: estacionamento
+
+# Perfis = unidades = instâncias EC2 simuladas (D-18): infra, broker, parking, control, notification, edge.
+# O .env traz COMPOSE_PROFILES com todos eles, então "docker compose up" sobe tudo.
+# scripts/deploy-unidade.sh sobe uma unidade só (o papel do user-data de uma instância real).
+
+x-aws: &aws
+  AWS_ENDPOINT_URL: ${AWS_ENDPOINT_URL}
+  AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION}
+  AWS_REGION: ${AWS_DEFAULT_REGION}
+  AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+  AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+
+x-rabbit: &rabbit
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_USER: ${RABBITMQ_USER}
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+
+x-postgres: &postgres
+  image: postgres:17-alpine
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+    interval: 5s
+    timeout: 3s
+    retries: 20
+
+services:
+  # ------------------------------------------------------------------ nuvem (MiniStack)
+  ministack:
+    image: ministackorg/ministack:latest
+    profiles: [infra]
+    restart: unless-stopped
+    ports:
+      - "4566:4566"
+
+  # Terraform: cria bucket, segredos, Lambda, EventBridge, IAM e as EC2 simuladas no MiniStack e encerra
+  infra:
+    image: hashicorp/terraform:1.9
+    profiles: [infra]
+    entrypoint: ["/bin/sh", "/infra/aplicar.sh"]
+    environment:
+      TF_VAR_endpoint: ${AWS_ENDPOINT_URL}
+      TF_VAR_region: ${AWS_DEFAULT_REGION}
+      TF_VAR_access_key: ${AWS_ACCESS_KEY_ID}
+      TF_VAR_secret_key: ${AWS_SECRET_ACCESS_KEY}
+      TF_VAR_bucket_comprovantes: ${BUCKET_COMPROVANTES}
+      TF_VAR_parking_db_password: ${PARKING_DB_PASSWORD}
+      TF_VAR_control_db_password: ${CONTROL_DB_PASSWORD}
+      TF_VAR_notification_db_password: ${NOTIFICATION_DB_PASSWORD}
+      TF_VAR_retencao_fotos_dias: ${RETENCAO_FOTOS_DIAS:-90}
+      TF_PLUGIN_CACHE_DIR: /plugins
+    volumes:
+      - ./infra:/infra
+      - ./lambda:/lambda:ro
+      - tfstate:/state
+      - tfplugins:/plugins
+    depends_on:
+      - ministack
+
+  # ------------------------------------------------------------------ broker (ec2-rabbitmq)
+  rabbitmq:
+    image: rabbitmq:4-management
+    profiles: [broker]
+    hostname: rabbitmq
+    restart: unless-stopped
+    labels: { ec2: rabbitmq }
+    entrypoint: ["/bin/sh", "/etc/rabbitmq/iniciar.sh"]
+    environment:
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+    volumes:
+      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/conf.d/20-estacionamento.conf:ro
+      - ./rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+      - ./rabbitmq/iniciar.sh:/etc/rabbitmq/iniciar.sh:ro
+      - rabbitmq-data:/var/lib/rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      # porta aberta e usuário da aplicação já criado (ver rabbitmq/iniciar.sh)
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_port_connectivity && rabbitmqctl -q list_users | cut -f1 | grep -qx \"$$RABBITMQ_USER\""]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+      start_period: 300s   # primeira subida (com build e terraform em paralelo) pode demorar
+
+  # ------------------------------------------------------------------ unidade parking (ec2-parking)
+  parking-db:
+    <<: *postgres
+    profiles: [parking]
+    labels: { ec2: parking }
+    environment:
+      POSTGRES_DB: parking
+      POSTGRES_USER: parking
+      POSTGRES_PASSWORD: ${PARKING_DB_PASSWORD}
+    volumes: [parking-db:/var/lib/postgresql/data]
+
+  parking:
+    build: ./backend/parking
+    profiles: [parking]
+    restart: unless-stopped
+    labels: { ec2: parking }
+    environment:
+      <<: [*aws, *rabbit]
+      SECRET_JWT_KEY: ${SECRET_JWT_KEY}
+      SECRET_QR_KEY: ${SECRET_QR_KEY}
+      SECRET_DB_PASSWORD: estacionamento/parking-db-password
+      VAGAS_POR_JANELA: ${VAGAS_POR_JANELA}
+      JANELA_AGENDAMENTO_MIN: ${JANELA_AGENDAMENTO_MIN}
+      PRAZO_PAGAMENTO_MIN: ${PRAZO_PAGAMENTO_MIN}
+      PRAZO_PAGAMENTO_SEG: ${PRAZO_PAGAMENTO_SEG:-}
+      CANCELAMENTO_JANELA_MIN: ${CANCELAMENTO_JANELA_MIN}
+      CANCELAMENTO_PERCENTUAL_TARDIO: ${CANCELAMENTO_PERCENTUAL_TARDIO}
+      TARIFA: ${TARIFA}
+      # banco simulado, dentro do Parking (D-11, R5)
+      BANCO_LATENCIA_MIN_MS: ${BANCO_LATENCIA_MIN_MS}
+      BANCO_LATENCIA_MAX_MS: ${BANCO_LATENCIA_MAX_MS}
+      BANCO_TAXA_FALHA: ${BANCO_TAXA_FALHA}
+      RECUPERACAO_COBRANCA_SEGUNDOS: ${RECUPERACAO_COBRANCA_SEGUNDOS:-120}
+      RETENCAO_TECNICA_DIAS: ${RETENCAO_TECNICA_DIAS:-7}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_SENHA: ${ADMIN_SENHA}
+      OPERADOR_EMAIL: ${OPERADOR_EMAIL}
+      OPERADOR_SENHA: ${OPERADOR_SENHA}
+    depends_on:
+      infra: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+      parking-db: { condition: service_healthy }
+
+  # ------------------------------------------------------------------ unidade control (ec2-control)
+  control-db:
+    <<: *postgres
+    profiles: [control]
+    labels: { ec2: control }
+    environment:
+      POSTGRES_DB: control
+      POSTGRES_USER: control
+      POSTGRES_PASSWORD: ${CONTROL_DB_PASSWORD}
+    volumes: [control-db:/var/lib/postgresql/data]
+
+  parking-control:
+    build: ./backend/parking-control
+    profiles: [control]
+    restart: unless-stopped
+    labels: { ec2: control }
+    environment:
+      <<: [*aws, *rabbit]
+      BUCKET_COMPROVANTES: ${BUCKET_COMPROVANTES}
+      SECRET_JWT_KEY: ${SECRET_JWT_KEY}
+      SECRET_QR_KEY: ${SECRET_QR_KEY}
+      SECRET_DEVICE_KEY: ${SECRET_DEVICE_KEY}
+      SECRET_DB_PASSWORD: estacionamento/control-db-password
+      RETENCAO_FOTOS_DIAS: ${RETENCAO_FOTOS_DIAS:-90}
+      RETENCAO_TECNICA_DIAS: ${RETENCAO_TECNICA_DIAS:-7}
+    depends_on:
+      infra: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+      control-db: { condition: service_healthy }
+
+  # ------------------------------------------------------------------ unidade notification (ec2-notification)
+  notification-db:
+    <<: *postgres
+    profiles: [notification]
+    labels: { ec2: notification }
+    environment:
+      POSTGRES_DB: notification
+      POSTGRES_USER: notification
+      POSTGRES_PASSWORD: ${NOTIFICATION_DB_PASSWORD}
+    volumes: [notification-db:/var/lib/postgresql/data]
+
+  # R4: duas réplicas na mesma fila. Sem container_name e sem porta fixa.
+  notification:
+    build:
+      context: .
+      dockerfile: backend/notification/Dockerfile
+    profiles: [notification]
+    restart: unless-stopped
+    labels: { ec2: notification }
+    deploy:
+      replicas: 2
+    environment:
+      <<: *aws
+      SECRET_JWT_KEY: ${SECRET_JWT_KEY}
+      SECRET_DB_PASSWORD: estacionamento/notification-db-password
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+      NOTIFICATION_ATRASO_MS: ${NOTIFICATION_ATRASO_MS:-0}
+      RETENCAO_NOTIFICACOES_DIAS: ${RETENCAO_NOTIFICACOES_DIAS:-30}
+      RETENCAO_TECNICA_DIAS: ${RETENCAO_TECNICA_DIAS:-7}
+    depends_on:
+      infra: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+      notification-db: { condition: service_healthy }
+
+  # ------------------------------------------------------------------ unidade edge (ec2-edge)
+  gateway:
+    image: nginx:alpine
+    profiles: [edge]
+    restart: unless-stopped
+    labels: { ec2: edge }
+    ports:
+      - "8080:80"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./frontend/web:/usr/share/nginx/html:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # RB-02: reinicia qualquer contêiner que fique "unhealthy" sem morrer (processo travado).
+  # O "restart: unless-stopped" de cada serviço cobre o processo que morre (RB-01).
+  autoheal:
+    image: willfarrell/autoheal:1.2.0
+    profiles: [infra, broker, parking, control, notification, edge]
+    restart: unless-stopped
+    environment:
+      AUTOHEAL_CONTAINER_LABEL: all
+      AUTOHEAL_INTERVAL: 5
+      AUTOHEAL_START_PERIOD: 120
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
+  # ------------------------------------------------------------------ testes (só com --profile testes)
+  # PostgreSQL descartável (em memória) para os testes de integração dos serviços Java
+  testes-db:
+    image: postgres:17-alpine
+    profiles: [testes]
+    environment: { POSTGRES_DB: testes, POSTGRES_USER: testes, POSTGRES_PASSWORD: testes }
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U testes -d testes"]
+      interval: 2s
+      retries: 30
+
+  # JUnit 5: unitários + integração (PostgreSQL real e S3 do MiniStack) do Parking e do Parking Control
+  testes-java:
+    image: maven:3.9-eclipse-temurin-25
+    profiles: [testes]
+    working_dir: /src
+    entrypoint: ["sh", "-c", "cd backend/parking && mvn -B -q test && cd ../parking-control && mvn -B -q test"]
+    environment:
+      <<: *aws
+      TESTE_DB_URL: jdbc:postgresql://testes-db:5432/testes
+      BUCKET_COMPROVANTES: ${BUCKET_COMPROVANTES}
+    volumes:
+      - ./backend/parking:/src/backend/parking
+      - ./backend/parking-control:/src/backend/parking-control
+      - maven-cache:/root/.m2
+    depends_on:
+      testes-db: { condition: service_healthy }
+
+  # pytest da Lambda de limpeza contra o S3 do MiniStack (bucket próprio do teste)
+  testes-lambda:
+    image: python:3.13-slim
+    profiles: [testes]
+    entrypoint: ["sh", "-c", "pip install -q --root-user-action=ignore boto3 pytest && python -m pytest -q /lambda/limpeza/tests"]
+    environment:
+      <<: *aws
+    volumes:
+      - ./lambda:/lambda:ro
+
+volumes:
+  maven-cache:
+  tfstate:
+  tfplugins:
+  rabbitmq-data:
+  parking-db:
+  control-db:
+  notification-db:

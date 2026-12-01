@@ -1,0 +1,411 @@
+/* Estacionamento: linguagem de sinalização. Amarelo de faixa pintada no chão,
+   tipografia de placa viária (Bahnschrift) e superfícies de concreto. */
+
+:root {
+  --asfalto: #1b1e23;
+  --concreto: #e8ebee;
+  --papel: #ffffff;
+  --faixa: #f5c400;
+  --faixa-escura: #d9ab00;
+  --liberado: #137a46;
+  --bloqueio: #b8322a;
+  --aviso: #8f5800;
+  --linha: #cfd4da;
+  --suave: #5a626d;
+  --texto: #1b1e23;
+  --raio: 6px;
+  --sombra: 0 1px 2px rgba(27, 30, 35, 0.06);
+  --placa: Bahnschrift, "DIN Alternate", "Arial Narrow", "Segoe UI", Arial, sans-serif;
+  --corpo: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --asfalto: #0f1114;
+    --concreto: #15181c;
+    --papel: #1f2328;
+    --faixa: #f5c400;
+    --faixa-escura: #ffd633;
+    --liberado: #5fd296;
+    --bloqueio: #ff8a80;
+    --aviso: #f2bd55;
+    --linha: #353b44;
+    --suave: #a4adb8;
+    --texto: #e8eaed;
+    --sombra: none;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  font: 1rem/1.5 var(--corpo);
+  color: var(--texto);
+  background: var(--concreto);
+}
+
+/* ---------- topo ---------- */
+.topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px clamp(16px, 4vw, 40px);
+  background: var(--asfalto);
+  color: #f2f3f5;
+}
+.marca { display: flex; align-items: center; gap: 12px; }
+.sinal { width: 40px; height: 40px; flex: none; }
+.topo h1 {
+  margin: 0;
+  font: 600 1.35rem/1 var(--placa);
+  letter-spacing: 0.01em;
+}
+.quem { display: flex; align-items: center; gap: 12px; font-size: 0.9rem; min-width: 0; }
+.quem #quem-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 22ch; }
+.quem button.link { color: var(--faixa); }
+
+/* ---------- estrutura ---------- */
+main {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 24px clamp(16px, 4vw, 40px) 64px;
+}
+h2 { font: 600 1.25rem/1.2 var(--placa); margin: 0 0 12px; letter-spacing: 0.005em; }
+h3 { font: 600 1.05rem/1.2 var(--placa); margin: 0 0 8px; }
+p { margin: 0 0 12px; }
+.pequeno { color: var(--suave); font-size: 0.875rem; }
+.sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.bloco { margin: 0 0 32px; }
+.duas-colunas { display: grid; gap: 32px; }
+@media (min-width: 900px) {
+  .duas-colunas { grid-template-columns: 1fr 1fr; }
+}
+
+/* ---------- tela de entrada ---------- */
+.entrada {
+  display: grid;
+  gap: 32px;
+  align-items: start;
+}
+@media (min-width: 820px) {
+  .entrada { grid-template-columns: 1.1fr 0.9fr; gap: 56px; padding-top: 24px; }
+}
+.apresentacao .chamada {
+  font: 600 clamp(1.9rem, 4vw, 2.6rem)/1.05 var(--placa);
+  margin: 8px 0 16px;
+  letter-spacing: -0.005em;
+}
+.apresentacao p { font-size: 1.05rem; max-width: 36ch; }
+.apresentacao .pequeno { font-size: 0.9rem; }
+
+.cartao {
+  background: var(--papel);
+  border: 1px solid var(--linha);
+  border-top: 4px solid var(--faixa);
+  border-radius: var(--raio);
+  padding: 22px;
+  box-shadow: var(--sombra);
+}
+.cartao h2 { margin-bottom: 14px; }
+
+/* ---------- formulários ---------- */
+form { display: grid; gap: 14px; margin: 0; }
+form.linha { align-items: end; }
+form.linha button { width: 100%; }
+@media (min-width: 640px) {
+  form.linha { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; }
+  form.linha label { flex: 1 1 180px; }
+  form.linha button { width: auto; flex: 0 0 auto; }
+}
+label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--suave);
+}
+input, select, button {
+  font: inherit;
+  border-radius: var(--raio);
+}
+input, select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  color: var(--texto);
+  background: var(--papel);
+  border: 1px solid var(--linha);
+}
+input::placeholder { color: var(--suave); opacity: 0.8; }
+input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible {
+  outline: 3px solid var(--asfalto);
+  outline-offset: 2px;
+}
+@media (prefers-color-scheme: dark) {
+  :root input:focus-visible,
+  :root select:focus-visible,
+  :root button:focus-visible,
+  :root summary:focus-visible { outline-color: var(--faixa); }
+}
+
+/* botões */
+button {
+  min-height: 44px;
+  padding: 10px 18px;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--papel);
+  color: var(--texto);
+  border: 1px solid var(--linha);
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+button.primario { background: var(--faixa); color: var(--asfalto); }
+button.primario:hover { background: var(--faixa-escura); }
+button.secundario {
+  background: transparent;
+  color: var(--texto);
+  border-color: var(--asfalto);
+}
+button.secundario:hover { background: var(--asfalto); color: var(--papel); }
+@media (prefers-color-scheme: dark) {
+  :root button.secundario { border-color: var(--linha); }
+  :root button.secundario:hover { background: var(--linha); color: var(--texto); }
+}
+button.perigo {
+  background: transparent;
+  color: var(--bloqueio);
+  border-color: var(--bloqueio);
+}
+button.perigo:hover { background: var(--bloqueio); color: #fff; }
+button.link {
+  min-height: 0;
+  padding: 4px 2px;
+  background: none;
+  border: 0;
+  color: var(--texto);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+button.link:hover { color: var(--suave); }
+button.pequeno {
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: 0.85rem;
+}
+
+details { margin-top: 16px; border-top: 1px solid var(--linha); padding-top: 14px; }
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--suave);
+  list-style-position: outside;
+}
+summary:hover { color: var(--texto); }
+details form { margin-top: 14px; }
+
+/* ---------- avisos ---------- */
+#aviso {
+  margin: 0 0 20px;
+  padding: 12px 16px;
+  background: var(--papel);
+  border: 1px solid var(--linha);
+  border-left: 5px solid var(--liberado);
+  border-radius: var(--raio);
+  color: var(--texto);
+}
+#aviso.erro { border-left-color: var(--bloqueio); color: var(--bloqueio); }
+
+/* ---------- tabelas (sem cartão em volta) ---------- */
+.tabela { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table { width: 100%; border-collapse: collapse; background: var(--papel); }
+thead th {
+  text-align: left;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--suave);
+  padding: 10px 12px;
+  border-bottom: 2px solid var(--asfalto);
+}
+@media (prefers-color-scheme: dark) {
+  :root thead th { border-bottom-color: var(--faixa); }
+}
+td {
+  padding: 12px;
+  border-bottom: 1px solid var(--linha);
+  font-size: 0.925rem;
+  vertical-align: middle;
+}
+td[colspan] { color: var(--suave); text-align: center; padding: 22px 12px; }
+td.acoes { text-align: right; white-space: nowrap; }
+td .id {
+  color: var(--suave);
+  font-size: 0.78rem;
+  word-break: break-all;
+  margin-top: 2px;
+}
+td .data { color: var(--suave); font-size: 0.8rem; }
+
+/* status: ponto colorido + texto (sem pílula) */
+.st {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+.st::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+.st-CONFIRMADO { color: var(--liberado); }
+.st-CANCELADO, .st-EXPIRADO { color: var(--bloqueio); }
+.st-AGUARDANDO_PAGAMENTO, .st-CANCELAMENTO_SOLICITADO { color: var(--aviso); }
+.st-CANCELADO::before, .st-EXPIRADO::before { background: var(--bloqueio); }
+
+/* ---------- listas simples ---------- */
+.lista { list-style: none; margin: 0; padding: 0; background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); }
+.lista li {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--linha);
+  font-size: 0.925rem;
+}
+.lista li:last-child { border-bottom: 0; }
+.lista li .data { display: block; margin-top: 2px; }
+
+/* ---------- ingresso (QR) ---------- */
+.ingresso {
+  position: relative;
+  max-width: 340px;
+  margin: 8px auto 36px;
+  padding: 26px 24px 22px;
+  background: #ffffff;
+  color: #1b1e23;
+  border-radius: var(--raio);
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+}
+/* serrilhado de ingresso: linha pontilhada com recortes nas laterais */
+.ingresso::before, .ingresso::after {
+  content: "";
+  position: absolute;
+  top: 58%;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--concreto);
+}
+.ingresso::before { left: -11px; }
+.ingresso::after { right: -11px; }
+.ingresso-titulo {
+  font: 600 1.1rem/1.2 var(--placa);
+  margin: 0 0 14px;
+  color: #1b1e23;
+}
+.ingresso .pequeno { color: #5a626d; }
+#qr { display: flex; justify-content: center; margin: 4px 0 10px; }
+#qr img, #qr canvas { max-width: 100%; height: auto; }
+.ingresso button.link { color: #1b1e23; }
+
+@media (prefers-reduced-motion: no-preference) {
+  #qr-caixa:not([hidden]) { animation: surgir 280ms ease-out both; }
+}
+@keyframes surgir {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- bloco de limpeza (ação destrutiva) ---------- */
+.perigo-bloco {
+  border-top: 2px solid var(--bloqueio);
+  padding-top: 16px;
+}
+
+/* ---------- telas pequenas ---------- */
+@media (max-width: 640px) {
+  .topo h1 { font-size: 1.15rem; }
+  .quem { font-size: 0.8rem; }
+  .quem #quem-nome { max-width: 12ch; }
+  .cartao { padding: 18px; }
+  h2 { font-size: 1.15rem; }
+  /* tabela do usuário vira uma lista de cartões, para não esconder as ações */
+  table.cartoes, table.cartoes tbody, table.cartoes tr, table.cartoes td { display: block; width: 100%; }
+  table.cartoes { background: none; }
+  table.cartoes thead { display: none; }
+  table.cartoes tbody tr {
+    background: var(--papel);
+    border: 1px solid var(--linha);
+    border-radius: var(--raio);
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+  table.cartoes td { border: 0; padding: 3px 0; }
+  table.cartoes td.acoes { text-align: left; padding-top: 10px; }
+  table.cartoes td[colspan] { text-align: left; padding: 12px 0; }
+}
+
+/* ---------- simulador de catraca ---------- */
+textarea {
+  width: 100%;
+  font-weight: 400;
+  min-height: 80px;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--texto);
+  background: var(--papel);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  resize: vertical;
+}
+textarea:focus-visible { outline: 3px solid var(--asfalto); outline-offset: 2px; }
+.link-topo { color: var(--faixa); font-weight: 600; font-size: 0.9rem; }
+.simulador { display: grid; gap: 24px; }
+@media (min-width: 900px) { .simulador { grid-template-columns: 1fr 1fr; } }
+.linha-botoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.linha-botoes button { flex: 1 1 160px; }
+#video, #previa {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  border-radius: var(--raio);
+  background: #0f1114;
+}
+#previa { border: 1px solid var(--linha); }
+#video:not([hidden]) { aspect-ratio: 4 / 3; object-fit: cover; }
+#status {
+  margin: 0 0 20px;
+  padding: 12px 16px;
+  background: var(--papel);
+  border: 1px solid var(--linha);
+  border-left: 5px solid var(--faixa);
+  border-radius: var(--raio);
+}
+#status.erro { border-left-color: var(--bloqueio); color: var(--bloqueio); }
+.resultado {
+  margin-top: 16px;
+  padding: 14px 16px;
+  background: var(--papel);
+  border: 1px solid var(--linha);
+  border-left: 6px solid var(--liberado);
+  border-radius: var(--raio);
+}
+.resultado.negado { border-left-color: var(--bloqueio); }
+.resultado strong { display: block; margin-bottom: 8px; font: 600 1.15rem/1.2 var(--placa); color: var(--liberado); }
+.resultado.negado strong { color: var(--bloqueio); }
+.resultado dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; font-size: 0.9rem; }
+.resultado dt { color: var(--suave); }
+.resultado dd { margin: 0; word-break: break-all; }
+.ingresso textarea { background: #ffffff; color: #1b1e23; min-height: 60px; font-size: 0.8rem; }
+.ingresso details { margin-top: 12px; text-align: left; }
+.ingresso summary { cursor: pointer; font-size: 0.875rem; color: #5a626d; }

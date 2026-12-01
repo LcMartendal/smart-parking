@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://estacionamento.furb/contracts/eventos/AgendamentoCancelado.v1.schema.json",
+  "title": "AgendamentoCancelado v1",
+  "allOf": [
+    { "$ref": "../envelope.schema.json" },
+    {
+      "type": "object",
+      "properties": {
+        "type": { "const": "AgendamentoCancelado" },
+        "version": { "const": 1 },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["agendamentoId","usuarioId","motivo","percentualReembolso"],
+          "properties": { "agendamentoId": { "type": "string", "format": "uuid" }, "usuarioId": { "type": "string", "format": "uuid" }, "motivo": { "type": "string" }, "percentualReembolso": { "type": "number", "minimum": 0, "maximum": 1 } }
+        }
+      }
+    }
+  ]
+}

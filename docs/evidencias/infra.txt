@@ -1,0 +1,57 @@
+# infra — 2026-12-01 17:46:09 -0300
+
+== Terraform (serviço infra) ==
+OK      terraform apply concluído
+
+== MiniStack: S3 e Secrets Manager ==
+OK      bucket estacionamento-comprovantes existe (200)
+   segredo estacionamento/control-db-password
+   segredo estacionamento/device-key
+   segredo estacionamento/jwt-key
+   segredo estacionamento/notification-db-password
+   segredo estacionamento/parking-db-password
+   segredo estacionamento/qr-key
+OK      segredos com valor (jwt, qr, dispositivo e 3 senhas de banco) (6)
+
+== MiniStack: Lambda, EventBridge e IAM ==
+OK      Lambda estacionamento-limpeza-fotos (runtime) (python3.13)
+OK      regra do EventBridge (agenda) (cron(0 6 * * ? *))
+OK      alvo da regra é a Lambda (true)
+OK      papel IAM estacionamento-limpeza-fotos (1)
+OK      papel IAM estacionamento-instancia (1)
+
+== MiniStack: EC2 simuladas (uma instância por unidade, D-18) ==
+OK      instância ec2-edge (1)
+OK      instância ec2-parking (1)
+OK      instância ec2-control (1)
+OK      instância ec2-notification (1)
+OK      instância ec2-rabbitmq (1)
+
+== RabbitMQ: topologia carregada de definitions.json ==
+OK      fila control.agendamentos (tipo/limite/dlx) (quorum/3/estacionamento.dlx)
+OK      dlq control.agendamentos.dlq (quorum)
+OK      fila notification.agendamentos (tipo/limite/dlx) (quorum/3/estacionamento.dlx)
+OK      dlq notification.agendamentos.dlq (quorum)
+OK      fila notification.acessos (tipo/limite/dlx) (quorum/3/estacionamento.dlx)
+OK      dlq notification.acessos.dlq (quorum)
+   bindings: control.agendamentos agendamento.*, notification.acessos acesso.*, notification.agendamentos agendamento.cancelado, notification.agendamentos agendamento.confirmado, notification.agendamentos agendamento.expirado
+OK      agendamento.* tem dois interessados (control e notification) (2)
+
+== Bancos (um por serviço) ==
+OK      parking-db responde (1)
+OK      control-db responde (1)
+OK      notification-db responde (1)
+
+== Serviços, unidades e reinício automático ==
+OK      parking saudável (healthy)
+OK      parking-control saudável (healthy)
+OK      notification saudável (healthy)
+OK      gateway saudável (healthy)
+   notification: 2 réplicas
+   rabbitmq → ec2=rabbitmq restart=unless-stopped
+   parking → ec2=parking restart=unless-stopped
+   parking-control → ec2=control restart=unless-stopped
+   notification → ec2=notification restart=unless-stopped
+   gateway → ec2=edge restart=unless-stopped
+OK      autoheal rodando (RB-02) (running)
+RESULTADO: OK

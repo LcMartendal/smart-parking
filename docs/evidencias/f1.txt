@@ -1,0 +1,4 @@
+# f1 — 2026-12-01 17:48:24 -0300
+
+[1m== F1: compensação com BANCO_TAXA_FALHA=1 ==[0m
+   recriando o parking com BANCO_TAXA_FALHA=1 (o banco simulado fica dentro dele)
