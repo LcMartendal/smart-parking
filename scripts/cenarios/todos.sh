@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# Roda a verificação da infra, os testes, o e2e, F1..F8, limpeza, recuperação e os bônus em sequência e salva a saída de cada um em
-# docs/evidencias/<nome>.txt (sem códigos de cor).
+
 cd "$(dirname "$0")/../.." || exit 1
 mkdir -p docs/evidencias
 falhas=()
-roda() { # roda nome script
+roda() {
   local arq="docs/evidencias/$1.txt"
   {
     echo "# $1 — $(date '+%Y-%m-%d %H:%M:%S %z')"

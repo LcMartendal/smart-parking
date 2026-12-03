@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
-# F1 – Compensação entre dois serviços: o banco simulado recusa 100%.
-#   Parking: agendamento CANCELADO, vaga liberada, cobrança RECUSADA, sem estorno.
-#   Parking Control: a pré-autorização PENDENTE (criada por agendamento.criado) vira CANCELADO.
-#   Notification: usuário avisado.
+
 source "$(dirname "$0")/lib.sh"
 titulo "F1: compensação com BANCO_TAXA_FALHA=1"
 

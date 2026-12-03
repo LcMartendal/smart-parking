@@ -4,7 +4,6 @@ import { log } from './log.js';
 import { Inicial1732100000000 } from './migrations/1732100000000-Inicial.js';
 import { esperar, obterSegredo } from './segredos.js';
 
-/** Esquema criado por migration (synchronize: false). */
 export async function criarBanco(senha?: string): Promise<DataSource> {
   const ds = new DataSource({
     type: 'postgres',
@@ -16,7 +15,7 @@ export async function criarBanco(senha?: string): Promise<DataSource> {
     synchronize: false,
     migrations: [Inicial1732100000000],
     migrationsTableName: 'migracoes',
-    // banco fora: falha em 2 s (o /health responde 503 a tempo e o autoheal não confunde com travamento)
+
     extra: { max: 20, connectionTimeoutMillis: 2000 },
   });
   let espera = 1000;
@@ -30,7 +29,7 @@ export async function criarBanco(senha?: string): Promise<DataSource> {
       espera = Math.min(espera * 2, 10_000);
     }
   }
-  // as duas réplicas sobem juntas: a trava evita migration em dobro
+
   const trava = ds.createQueryRunner();
   await trava.connect();
   await trava.query(`select pg_advisory_lock(424242)`);

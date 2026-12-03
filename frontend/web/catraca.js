@@ -1,5 +1,3 @@
-// Simulador de catraca: lê o QR pela câmera (quando o navegador permite) e tira a foto do carro.
-// A chave do dispositivo é digitada pelo operador e não é guardada em lugar nenhum.
 (() => {
   const $ = (seletor) => document.querySelector(seletor);
   let camera = null;
@@ -42,7 +40,7 @@
         $('#qr').value = achados[0].rawValue;
         status('QR code lido.');
       }
-    } catch (_) { /* quadro sem QR: segue lendo */ }
+    } catch (_) {  }
   }
 
   function tirarFoto() {

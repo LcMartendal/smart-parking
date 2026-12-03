@@ -63,8 +63,6 @@ public class ApiController {
         }
     }
 
-    // --------------------------------------------------------------- catraca (dispositivo)
-
     @PostMapping("/api/catraca/entrada")
     public Map<String, Object> entrada(@RequestHeader(value = "X-Device-Key", required = false) String chave,
                                        @RequestBody EntradaIn in) {
@@ -77,11 +75,9 @@ public class ApiController {
     public Map<String, Object> saida(@RequestHeader(value = "X-Device-Key", required = false) String chave,
                                      @RequestBody SaidaIn in) {
         auth.exigirDispositivo(chave);
-        // a saída aceita QR vencido: o carro pode sair depois do fim da janela
+
         return acessos.saida(auth.lerQr(in.qr(), false));
     }
-
-    // --------------------------------------------------------------- operador
 
     @PostMapping("/api/operador/abertura-manual")
     public Map<String, Object> aberturaManual(@RequestHeader(value = AUTH, required = false) String a,
@@ -101,15 +97,12 @@ public class ApiController {
         return acessos.acessosDoDia(dia(dia));
     }
 
-    /** CQRS: consulta servida pelo modelo de leitura (projeção), não pelo Parking. */
     @GetMapping("/api/operador/agendamentos")
     public List<Map<String, Object>> agendamentosDoDia(@RequestHeader(value = AUTH, required = false) String a,
                                                        @RequestParam(required = false) String dia) {
         auth.exigir(a, "OPERADOR", "ADMIN");
         return acessos.agendamentosDoDia(dia(dia));
     }
-
-    // --------------------------------------------------------------- notas
 
     @GetMapping("/api/notas")
     public List<Map<String, Object>> notas(@RequestHeader(value = AUTH, required = false) String a) {
@@ -132,8 +125,6 @@ public class ApiController {
         return acessos.limparNotas(dia(ate));
     }
 
-    // --------------------------------------------------------------- health
-
     @GetMapping("/health")
     public ResponseEntity<Map<String, Object>> health() throws Exception {
         String db;
@@ -143,7 +134,7 @@ public class ApiController {
         } catch (Exception e) {
             db = "DOWN";
         }
-        // broker fora não derruba o health: o serviço continua atendendo e a outbox acumula (F6)
+
         Map<String, Object> corpo = Map.of("status", db, "db", db,
                 "broker", RabbitConfig.BROKER_UP.get() ? "UP" : "DOWN",
                 "service", "parking-control", "replica", InetAddress.getLocalHost().getHostName());

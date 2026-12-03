@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# F2 – Serviço morre no meio: docker kill numa réplica do Notification durante o processamento.
-# Com NOTIFICATION_ATRASO_MS=5000 (A2), a transação fica aberta 5 s antes do commit.
+
 source "$(dirname "$0")/lib.sh"
 titulo "F2: docker kill numa réplica do notification no meio do lote"
 
@@ -10,7 +9,7 @@ aguardar_saudavel 120 notification
 
 USU=$(uuid); CORR=$(uuid); N=10
 info "publicando $N eventos AgendamentoConfirmado (usuário $USU, correlationId $CORR)"
-for i in $(seq $N); do
+for _ in $(seq $N); do
   P=$(jq -cn --arg a "$(uuid)" --arg u "$USU" '{agendamentoId:$a, usuarioId:$u, inicio:"2030-01-01T10:00:00Z", fim:"2030-01-01T11:00:00Z", confirmadoEm:"2030-01-01T09:00:00Z"}')
   MID=$(uuid)
   publicar_raw agendamento.confirmado "$(envelope AgendamentoConfirmado "$MID" "$CORR" "$P")" "$MID" > /dev/null

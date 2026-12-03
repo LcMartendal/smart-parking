@@ -1,15 +1,15 @@
-# f2 — 2026-11-23 20:47:04 -0300
+# f2 — 2026-12-01 20:33:01 -0300
 
 == F2: docker kill numa réplica do notification no meio do lote ==
    recriando o notification (2 réplicas) com NOTIFICATION_ATRASO_MS=5000
    saudáveis: notification
-   publicando 10 eventos AgendamentoConfirmado (usuário cf196c40-1ab7-4c31-a021-d9a74fa69e0c, correlationId 5932a19a-684c-486c-ad96-20f32c458c5a)
+   publicando 10 eventos AgendamentoConfirmado (usuário 0d91694e-37c8-4681-a3bf-213edffed7e4, correlationId 6f76c25e-9ef6-41c6-a667-34bb4aab6938)
    docker kill em estacionamento-notification-1, que recebeu 5 mensagens e ainda não fez commit
    linhas gravadas logo após o kill: 8
 OK      após a reentrega, exatamente 10 notificações (10)
 OK      nenhuma duplicada (messageIds distintos) (0)
 OK      total ainda 10 depois de estabilizar (10)
-   por réplica: 33f227437d0f=6 9f96144c1b16=4 
+   por réplica: 5d5353ad058a=4 5f177e473f44=6 
    restaurando o notification (NOTIFICATION_ATRASO_MS do .env)
    saudáveis: notification
 RESULTADO: OK

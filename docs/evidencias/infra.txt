@@ -1,4 +1,4 @@
-# infra — 2026-12-01 17:46:09 -0300
+# infra — 2026-12-01 20:49:26 -0300
 
 == Terraform (serviço infra) ==
 OK      terraform apply concluído

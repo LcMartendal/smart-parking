@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# F4 – Mensagem venenosa: payload inválido e JSON malformado → 3 tentativas, depois DLQ.
-# As demais mensagens seguem normalmente. Alvo: control.agendamentos (agendamento.criado só tem um
-# consumidor, o Parking Control, então a contagem de tentativas é exata).
+
 source "$(dirname "$0")/lib.sh"
 titulo "F4: mensagem venenosa em control.agendamentos"
 
@@ -15,7 +13,6 @@ INVALIDA=$(envelope AgendamentoCriado "$M1" "$(uuid)" '{"agendamentoId":"nao-e-u
 info "payload inválido ($M1): $(publicar_raw agendamento.criado "$INVALIDA" "$M1")"
 info "JSON malformado  ($M2): $(publicar_raw agendamento.criado '{"messageId": "quebrado' "$M2")"
 
-# um agendamento normal logo em seguida precisa seguir pela mesma fila
 TOKEN=$(novo_usuario)
 AG=$(agendar "$TOKEN" "$(nova_janela)")
 info "agendamento normal $AG criado logo depois"
@@ -33,7 +30,6 @@ docker compose logs parking-control 2>&1 | grep "messageId=$M1" | sed 's/^/     
 confere "agendamento normal confirmado" "$(aguardar_estado "$TOKEN" "$AG" CONFIRMADO 60)" "CONFIRMADO"
 confere "projeção do agendamento normal no Parking Control" \
   "$(aguardar_sql control "select status from agendamento_projetado where agendamento_id = '$AG'" CONFIRMADO 30)" "CONFIRMADO"
-# as estatísticas da API de gerenciamento atualizam a cada ~5 s: espera até 30 s
 fim=$((SECONDS + 30))
 until [ "$(mensagens_na_fila $FILA)" = "0" ] || [ $SECONDS -ge $fim ]; do sleep 2; done
 confere "fila principal vazia" "$(mensagens_na_fila $FILA)" "0"

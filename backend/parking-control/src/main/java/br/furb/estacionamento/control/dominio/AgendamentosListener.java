@@ -4,19 +4,17 @@ import br.furb.estacionamento.control.infra.Envelope;
 import br.furb.estacionamento.control.infra.Envelope.MensagemInvalida;
 import br.furb.estacionamento.control.infra.Log;
 import br.furb.estacionamento.control.infra.Tentativas;
+import br.furb.estacionamento.control.infra.Trace;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.SpanKind;
+import io.opentelemetry.context.Scope;
+import io.opentelemetry.context.Context;
 import com.rabbitmq.client.Channel;
 import java.io.IOException;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
-/**
- * Consome control.agendamentos (agendamento.criado/confirmado/cancelado/expirado).
- * A3: ack só depois do commit.
- * RN-16: mensagem inválida → nack com requeue e, na 3ª tentativa, DLQ ({@link Tentativas}).
- *        Erro transitório (banco fora, por exemplo) é repetido aqui dentro, com espera de 0,5 s a 30 s,
- *        e nunca manda uma mensagem boa para a DLQ.
- */
 @Component
 public class AgendamentosListener {
 
@@ -28,6 +26,19 @@ public class AgendamentosListener {
 
     @RabbitListener(queues = "${app.fila-agendamentos}", containerFactory = "manualFactory")
     public void receber(Message m, Channel canal) throws IOException {
+        Object tp = m.getMessageProperties().getHeader("traceparent");
+        Span span = Trace.tracer().spanBuilder("consumir agendamento")
+                .setParent(Trace.contexto(tp == null ? null : tp.toString()))
+                .setSpanKind(SpanKind.CONSUMER)
+                .startSpan();
+        try (Scope s = span.storeInContext(Context.current()).makeCurrent()) {
+            processar(m, canal);
+        } finally {
+            span.end();
+        }
+    }
+
+    private void processar(Message m, Channel canal) throws IOException {
         long tag = m.getMessageProperties().getDeliveryTag();
         Envelope e;
         try {
@@ -51,7 +62,7 @@ public class AgendamentosListener {
                 return;
             } catch (Exception ex) {
                 if (!canal.isOpen()) {
-                    return; // conexão caiu: a mensagem sem ack volta para a fila sozinha
+                    return;
                 }
                 Log.erro("erro transitório, nova tentativa em " + espera + " ms (RN-16): " + ex.getMessage(),
                         e.correlationId(), e.messageId(), e.type());
@@ -59,7 +70,7 @@ public class AgendamentosListener {
                     Thread.sleep(espera);
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
-                    canal.basicNack(tag, false, true); // encerrando: devolve sem contar tentativa
+                    canal.basicNack(tag, false, true);
                     return;
                 }
                 espera = Math.min(espera * 2, 30_000);

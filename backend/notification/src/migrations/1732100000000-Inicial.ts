@@ -16,7 +16,7 @@ export class Inicial1732100000000 implements MigrationInterface {
         criada_em       timestamptz not null default now()
       )`);
     await q.query(`create index ix_notificacao_usuario on notificacao(usuario_id, criada_em desc)`);
-    // R1: uma linha por messageId, gravada na mesma transação da notificação
+
     await q.query(`
       create table mensagem_processada (
         message_id     uuid primary key,

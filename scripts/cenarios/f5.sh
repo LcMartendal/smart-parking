@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# F5 – Corrida pelo recurso: 100 requisições simultâneas para uma janela de 10 vagas.
+
 source "$(dirname "$0")/lib.sh"
 titulo "F5: 100 requisições simultâneas para 10 vagas"
 

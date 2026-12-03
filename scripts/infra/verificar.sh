@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# Verifica a infraestrutura do PRD v5: Terraform, S3, 6 segredos, Lambda, EventBridge, IAM, EC2 simuladas,
-# filas com DLQ, bancos (um por serviço), serviços saudáveis, rótulos ec2 e autoheal.
-# Uso: ./scripts/infra/verificar.sh
+
 source "$(dirname "$0")/../cenarios/lib.sh"
 
 titulo "Terraform (serviço infra)"
@@ -57,8 +55,7 @@ for b in parking control notification; do
 done
 
 titulo "Serviços, unidades e reinício automático"
-# Espera os healthchecks: logo após a subida (ou depois de um restart) o Java leva alguns segundos
-# no estado "starting". O verificar só conta como falha se não ficar "healthy" dentro do prazo.
+
 ESPERA_S=${VERIFICAR_ESPERA_S:-180}
 for s in parking parking-control notification gateway; do
   fim=$((SECONDS + ESPERA_S))

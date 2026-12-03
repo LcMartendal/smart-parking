@@ -25,10 +25,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Testes de integração do Parking Control contra PostgreSQL e S3 (MiniStack) reais:
- * pré-autorização, idempotência, ordenação, catraca, foto, notas, CQRS e limpeza.
- */
 @EnabledIfEnvironmentVariable(named = "TESTE_DB_URL", matches = ".+")
 class ControlIT {
 
@@ -64,8 +60,6 @@ class ControlIT {
                 Integer.class, tipo, ag.toString());
     }
 
-    // ------------------------------------------------------------------ pré-autorização (RN-17)
-
     @Test
     void criadoViraPendenteEConfirmadoLiberaAEntrada() {
         UUID ag = UUID.randomUUID();
@@ -73,7 +67,7 @@ class ControlIT {
         aplicar(Eventos.evento("AgendamentoCriado", ag, u));
         assertEquals("PENDENTE", status(ag));
         ResponseStatusException e = assertThrows(ResponseStatusException.class, () -> acessos.entrada(ag, null));
-        assertEquals(HttpStatus.CONFLICT, e.getStatusCode()); // PENDENTE não abre a catraca
+        assertEquals(HttpStatus.CONFLICT, e.getStatusCode());
         aplicar(Eventos.evento("AgendamentoConfirmado", ag, u));
         assertEquals("CONFIRMADO", status(ag));
     }
@@ -105,7 +99,7 @@ class ControlIT {
         UUID ag = UUID.randomUUID();
         UUID u = UUID.randomUUID();
         aplicar(Eventos.evento("AgendamentoCancelado", ag, u));
-        aplicar(Eventos.evento("AgendamentoConfirmado", ag, u)); // chegou fora de ordem
+        aplicar(Eventos.evento("AgendamentoConfirmado", ag, u));
         aplicar(Eventos.evento("AgendamentoCriado", ag, u));
         assertEquals("CANCELADO", status(ag));
     }
@@ -119,8 +113,6 @@ class ControlIT {
         assertEquals("CONFIRMADO", status(ag));
     }
 
-    // ------------------------------------------------------------------ catraca
-
     @Test
     void entradaComFotoNoS3NotaEEventoDepoisSaida() {
         UUID ag = confirmado();
@@ -129,15 +121,14 @@ class ControlIT {
         assertEquals(1, eventos("EntradaRegistrada", ag));
         String chave = jdbc.queryForObject("select foto_key from nota where id = ?::uuid", String.class, r.get("notaId"));
         assertArrayEquals(FOTO, s3.ler(chave));
-        assertTrue(chave.startsWith("fotos/")); // prefixo que a Lambda de limpeza varre
+        assertTrue(chave.startsWith("fotos/"));
 
-        // RN-07: segunda entrada com sessão aberta é recusada
         assertEquals(HttpStatus.CONFLICT,
                 assertThrows(ResponseStatusException.class, () -> acessos.entrada(ag, null)).getStatusCode());
 
         acessos.saida(ag);
         assertEquals(1, eventos("SaidaRegistrada", ag));
-        // RN-08: sem sessão aberta não há saída
+
         assertEquals(HttpStatus.CONFLICT,
                 assertThrows(ResponseStatusException.class, () -> acessos.saida(ag)).getStatusCode());
     }
@@ -149,7 +140,7 @@ class ControlIT {
                 UUID.class, ag);
         UUID nota = UUID.fromString((String) acessos.entrada(ag, FOTO).get("notaId"));
         assertArrayEquals(FOTO, acessos.foto(nota, usuario));
-        // outro usuário não vê a foto
+
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
                 () -> acessos.foto(nota, UUID.randomUUID())).getStatusCode());
         s3.apagar(List.of(jdbc.queryForObject("select foto_key from nota where id = ?", String.class, nota)));
@@ -177,8 +168,6 @@ class ControlIT {
         assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
                 () -> acessos.aberturaManual(UUID.randomUUID(), "sem agendamento", operador)).getStatusCode());
     }
-
-    // ------------------------------------------------------------------ consultas e limpeza
 
     @Test
     void cqrsAgendamentosDoDiaJuntaProjecaoESessao() {

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# F8 – Escala horizontal: 3 réplicas do Notification, rajada de 30 agendamentos.
+
 source "$(dirname "$0")/lib.sh"
 titulo "F8: notification com 3 réplicas"
 

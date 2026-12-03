@@ -1,8 +1,8 @@
-# rb-recuperacao — 2026-11-23 20:52:00 -0300
+# rb-recuperacao — 2026-12-01 20:37:57 -0300
 
 == RB-01: processo do parking morre (SIGKILL) ==
 OK      Docker religou o contêiner sozinho (sim)
-   voltou a rodar em 3 s
+   voltou a rodar em 4 s
    saudáveis: parking
    saudável em 13 s
 
@@ -10,8 +10,9 @@ OK      Docker religou o contêiner sozinho (sim)
    processo congelado; health check falha a cada 10 s; autoheal reinicia quando ficar unhealthy
 OK      autoheal reiniciou o contêiner travado (sim)
    reiniciado em 74 s
+      autoheal-1  | 01-12-2026 23:39:12 Container /estacionamento-parking-control-1 (5ca00d08b47c) found to be unhealthy - Restarting container now with 10s timeout
    saudáveis: parking-control
-   saudável em 83 s
+   saudável em 84 s
 
 == RB-05: broker morre (SIGKILL) e volta sozinho ==
 OK      Docker religou o RabbitMQ (sim)
@@ -26,9 +27,9 @@ OK      nada se perdeu: aviso entregue (1)
 == RB-04 (simulado): a instância ec2-parking é substituída e a unidade reimplantada ==
         # aws_instance.unidade["parking"] will be replaced, as requested
       Apply complete! Resources: 1 added, 0 changed, 1 destroyed.
-   ec2-parking: i-f4aeff61493bef67b → i-0bb568d84e1700b8b
+   ec2-parking: i-5d40ce6b12eae4da5 → i-e1b5fa039c175d0b9
 OK      registro da instância recriado
-      OK      instância simulada ec2-parking: i-0bb568d84e1700b8b
+      OK      instância simulada ec2-parking: i-e1b5fa039c175d0b9
       OK      segredos disponíveis no Secrets Manager
       OK      parking-db saudável
       OK      parking saudável

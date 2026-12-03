@@ -1,8 +1,3 @@
-# D-18: cada unidade é declarada como uma instância EC2 SIMULADA. O MiniStack guarda a instância só
-# como registro (não há máquina virtual nem execução do user-data); o contêiner da unidade é executado
-# pelo Docker Compose, no perfil da unidade (scripts/deploy-unidade.sh faz o papel do user-data).
-# RB-04 (simulado): terraform apply -replace=aws_instance.unidade["parking"] recria o registro.
-
 locals {
   unidades = {
     edge         = { perfil = "edge", portas = [80] }
@@ -48,7 +43,6 @@ resource "aws_security_group" "unidade" {
   }
 }
 
-# Papel das instâncias: ler só os segredos do projeto e escrever só no bucket de fotos
 resource "aws_iam_role" "instancia" {
   name = "estacionamento-instancia"
   assume_role_policy = jsonencode({
@@ -88,12 +82,12 @@ resource "aws_iam_instance_profile" "instancia" {
 
 resource "aws_instance" "unidade" {
   for_each               = local.unidades
-  ami                    = "ami-0estacionamento" # simulado: o MiniStack não inicia a imagem
+  ami                    = "ami-0estacionamento"
   instance_type          = "t3.small"
   subnet_id              = aws_subnet.servicos.id
   vpc_security_group_ids = [aws_security_group.unidade[each.key].id]
   iam_instance_profile   = aws_iam_instance_profile.instancia.name
-  # na AWS real, o user-data rodaria o deploy da unidade; no MiniStack ele não é executado
+
   user_data = "#!/bin/sh\n./scripts/deploy-unidade.sh ${each.key}\n"
 
   tags = {

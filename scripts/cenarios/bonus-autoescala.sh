@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Bônus – Autoescala: com o consumidor lento, uma rajada de eventos enche a fila; o autoescalador
-# sobe réplicas do Notification, a fila esvazia, e ele volta para 2. Nenhuma notificação duplicada.
+
 source "$(dirname "$0")/lib.sh"
 titulo "Bônus: autoescala do notification pelo tamanho da fila"
 
@@ -15,7 +14,7 @@ AUTO=$!
 
 USU=$(uuid)
 info "publicando $TOTAL eventos AgendamentoConfirmado de uma vez (usuário $USU)"
-# rajada rápida: publica de dentro do contêiner do notification, que já tem o cliente AMQP (amqplib)
+
 docker compose exec -T notification node - "$TOTAL" "$USU" <<'EOF'
 const amqp = require('amqplib');
 const { randomUUID } = require('node:crypto');

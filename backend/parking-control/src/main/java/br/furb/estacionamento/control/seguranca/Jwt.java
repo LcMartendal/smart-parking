@@ -10,7 +10,6 @@ import java.util.Map;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
-/** Verificação de JWT HS256 (login e QR), no mesmo formato emitido pelo Parking. */
 public final class Jwt {
 
     private static final Base64.Encoder B64 = Base64.getUrlEncoder().withoutPadding();
@@ -26,7 +25,6 @@ public final class Jwt {
 
     private Jwt() {}
 
-    /** Usado só nos testes, para gerar tokens no formato do Parking. */
     public static String assinar(Map<String, Object> claims, String chave) {
         try {
             String base = CABECALHO + "." + B64.encodeToString(Envelope.JSON.writeValueAsBytes(claims));
@@ -40,10 +38,6 @@ public final class Jwt {
         return verificar(token, chave, true);
     }
 
-    /**
-     * Retorna as claims ou lança IllegalArgumentException (assinatura, formato, nbf) ou {@link Expirado}.
-     * checarValidade=false ignora o exp (a saída aceita QR vencido), mas ainda confere o nbf.
-     */
     public static Map<String, Object> verificar(String token, String chave, boolean checarValidade) {
         String[] partes = token == null ? new String[0] : token.split("\\.");
         if (partes.length != 3) {

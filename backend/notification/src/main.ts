@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import './telemetria.js';
 import { NestFactory } from '@nestjs/core';
 import { criarModulo } from './app.js';
 import { criarBanco } from './banco.js';
@@ -16,7 +17,6 @@ async function main() {
   await app.listen(config.porta, '0.0.0.0');
   log(`notification pronto na porta ${config.porta} (atrasoMs=${config.atrasoMs})`);
 
-  // RF-19: limpeza diária. Rodar em mais de uma réplica não causa problema (delete é idempotente).
   const limparAgora = () =>
     limpar(ds)
       .then((r) => log('limpeza diária', {}, r))

@@ -1,4 +1,23 @@
-# f1 — 2026-12-01 17:48:24 -0300
+# f1 — 2026-12-01 20:32:25 -0300
 
-[1m== F1: compensação com BANCO_TAXA_FALHA=1 ==[0m
+== F1: compensação com BANCO_TAXA_FALHA=1 ==
    recriando o parking com BANCO_TAXA_FALHA=1 (o banco simulado fica dentro dele)
+   saudáveis: parking
+   agendamento 595cf9f9-df57-40f3-9287-efef4d56fef1 na janela 2029-04-04T06:00:00Z (ocupadas antes: 0, durante: 1)
+
+== Parking (primeiro serviço) ==
+OK      agendamento cancelado pela recusa (CANCELADO)
+OK      motivo (PAGAMENTO_RECUSADO)
+OK      vaga liberada (janela.ocupadas) (0)
+OK      cobrança recusada pelo banco simulado (RECUSADA)
+OK      nenhum estorno (nada foi cobrado) (0)
+
+== Parking Control (segundo serviço: compensação da pré-autorização) ==
+OK      pré-autorização criada como PENDENTE (agendamento.criado) (1)
+OK      pré-autorização desfeita: projeção CANCELADO (CANCELADO)
+
+== Notification ==
+OK      usuário notificado do cancelamento (1)
+   restaurando o parking com os valores do .env
+   saudáveis: parking
+RESULTADO: OK

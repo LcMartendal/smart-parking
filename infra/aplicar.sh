@@ -1,6 +1,5 @@
 #!/bin/sh
-# Executado pelo serviço "infra" do compose. Cria bucket e segredos no MiniStack e encerra.
-# O estado fica no volume "tfstate" (recriado do zero com "docker compose down -v").
+
 set -e
 cd /infra
 

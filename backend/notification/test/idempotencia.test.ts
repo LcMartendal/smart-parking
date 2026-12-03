@@ -1,7 +1,3 @@
-/**
- * Teste de integração (node:test) contra o notification-db real.
- * Rodar: docker compose run --rm --no-deps notification npm test
- */
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
@@ -66,7 +62,7 @@ test('mensagem fora do contrato é rejeitada (F4)', () => {
 
 test('confirmação mostra o horário local da vaga, não UTC', () => {
   const t = texto(validar(Buffer.from(JSON.stringify(evento()))));
-  assert.match(t, /01\/01\/2027,? 07:00/); // 10:00Z = 07:00 em São Paulo
+  assert.match(t, /01\/01\/2027,? 07:00/);
   assert.doesNotMatch(t, /T10:00:00Z/);
 });
 
@@ -77,6 +73,6 @@ test('versionamento: v1 e v2 de AgendamentoConfirmado convivem', () => {
   assert.doesNotMatch(texto(validar(Buffer.from(JSON.stringify(v1)))), /R\$/);
   assert.match(texto(validar(Buffer.from(JSON.stringify(v2)))), /R\$ 10,00/);
   const v2SemValor: any = { ...evento(), version: 2 };
-  assert.throws(() => validar(Buffer.from(JSON.stringify(v2SemValor))), MensagemInvalida); // v2 exige valor
+  assert.throws(() => validar(Buffer.from(JSON.stringify(v2SemValor))), MensagemInvalida);
   assert.throws(() => validar(Buffer.from(JSON.stringify({ ...evento(), version: 9 }))), MensagemInvalida);
 });

@@ -1,21 +1,13 @@
 #!/usr/bin/env bash
-# RB-01 a RB-05 (PRD v5 1/3, seção 8): o que cai volta sozinho.
-#   RB-01 (real)     processo morre (SIGKILL)            → restart: unless-stopped
-#   RB-02 (real)     processo trava (SIGSTOP), sem morrer → health check falha → autoheal reinicia
-#   RB-03 (simulado) reboot do host                       → procedimento manual (ver o fim da saída)
-#   RB-04 (simulado) instância EC2 substituída            → terraform -replace + deploy-unidade.sh
-#   RB-05 (real)     broker morre                          → volta sozinho e os consumidores reconectam
-# Por que não "docker kill": o Docker trata como parada manual e NÃO aplica a política de restart.
-# O sinal é mandado de fora do contêiner (--pid=host), como um crash de verdade.
+
 source "$(dirname "$0")/lib.sh"
 
-sinal() { # sinal <serviço> <KILL|STOP>
+sinal() {
   local pid
   pid=$(docker inspect -f '{{.State.Pid}}' "$(docker compose ps -q "$1" | head -1)")
   docker run --rm --pid=host alpine:3.20 kill -"$2" "$pid"
 }
-# início do contêiner: muda tanto no restart da política (RB-01) quanto no restart do autoheal (RB-02),
-# que não incrementa o RestartCount
+
 inicio() { docker inspect -f '{{.State.StartedAt}}' "$(docker compose ps -q "$1" | head -1)"; }
 
 titulo "RB-01: processo do parking morre (SIGKILL)"

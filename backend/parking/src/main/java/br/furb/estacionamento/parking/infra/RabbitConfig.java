@@ -6,10 +6,6 @@ import org.springframework.amqp.rabbit.connection.Connection;
 import org.springframework.amqp.rabbit.connection.ConnectionListener;
 import org.springframework.context.annotation.Configuration;
 
-/**
- * O Parking só publica (outbox). R6: o CachingConnectionFactory do Spring AMQP reabre a conexão na
- * próxima publicação; este listener só mantém o estado do broker para o /health e para o log.
- */
 @Configuration
 public class RabbitConfig {
 

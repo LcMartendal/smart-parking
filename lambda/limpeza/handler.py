@@ -1,8 +1,3 @@
-"""Limpeza de fotos antigas no S3 (RF-18). Disparada pelo EventBridge uma vez por dia.
-
-Só mexe no S3. A limpeza das linhas dos bancos fica com os próprios serviços (decisão D-19).
-O evento pode trazer "retencao_dias" para testes; sem ele, vale RETENCAO_FOTOS_DIAS.
-"""
 import json
 import logging
 import os
@@ -14,7 +9,6 @@ from botocore.config import Config
 log = logging.getLogger()
 log.setLevel(logging.INFO)
 
-
 def _cliente_s3():
     return boto3.client(
         "s3",
@@ -22,7 +16,6 @@ def _cliente_s3():
         region_name=os.getenv("AWS_DEFAULT_REGION", "sa-east-1"),
         config=Config(s3={"addressing_style": "path"}),
     )
-
 
 def lambda_handler(event, context):
     evento = event or {}

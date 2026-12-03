@@ -10,7 +10,6 @@ import java.util.Map;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
-/** JWT HS256 mínimo (sem dependência externa), compatível com PyJWT e com o Notification. */
 public final class Jwt {
 
     private static final Base64.Encoder B64 = Base64.getUrlEncoder().withoutPadding();
@@ -30,7 +29,6 @@ public final class Jwt {
         }
     }
 
-    /** Retorna as claims ou lança IllegalArgumentException se assinatura ou exp forem inválidas. */
     public static Map<String, Object> verificar(String token, String chave) {
         String[] partes = token.split("\\.");
         if (partes.length != 3) {

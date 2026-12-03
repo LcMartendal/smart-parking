@@ -3,6 +3,7 @@ package br.furb.estacionamento.parking.dominio;
 import br.furb.estacionamento.parking.infra.Envelope;
 import br.furb.estacionamento.parking.infra.Log;
 import br.furb.estacionamento.parking.infra.Outbox;
+import br.furb.estacionamento.parking.infra.Trace;
 import br.furb.estacionamento.parking.seguranca.Autenticacao.Usuario;
 import br.furb.estacionamento.parking.seguranca.Jwt;
 import java.math.BigDecimal;
@@ -23,15 +24,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Saga do agendamento (PRD v5 2/3, seções 8 e 8.1). Toda transição de estado é um UPDATE condicional
- * (WHERE status = ...), então duas transições concorrentes nunca vencem juntas (R2).
- *
- * <p>O pagamento é interno (D-11): a criação grava a cobrança PENDENTE; o {@link CobrancaWorker} fala
- * com o banco fora de transação e devolve o resultado em {@link #aplicarCobranca} e
- * {@link #aplicarEstorno}. A compensação no segundo serviço é a pré-autorização do Parking Control,
- * criada por {@code agendamento.criado} e desfeita por {@code agendamento.cancelado/expirado}.
- */
 @Service
 public class AgendamentoService {
 
@@ -92,9 +84,6 @@ public class AgendamentoService {
         return Timestamp.from(i);
     }
 
-    // ------------------------------------------------------------------ comandos HTTP
-
-    /** RF-02 / RF-03 / R2 / R3: reserva a vaga, cria a cobrança PENDENTE e publica agendamento.criado. */
     @Transactional
     public Map<String, Object> criar(Usuario u, Instant inicio) {
         if (inicio.truncatedTo(ChronoUnit.HOURS).compareTo(inicio) != 0) {
@@ -108,7 +97,7 @@ public class AgendamentoService {
         int reservou = jdbc.update(
                 "update janela set ocupadas = ocupadas + 1 where inicio = ? and ocupadas < capacidade", ts(inicio));
         if (reservou == 0) {
-            // recusa esperada (não é erro): fica registrada no log com o id da requisição recusada
+
             Log.info("reserva recusada: janela lotada", UUID.randomUUID().toString(), null, "AgendamentoCriado",
                     "usuarioId", u.id(), "inicio", inicio);
             throw new ResponseStatusException(HttpStatus.CONFLICT, "janela lotada");
@@ -121,9 +110,10 @@ public class AgendamentoService {
         jdbc.update("insert into agendamento(id, usuario_id, correlation_id, inicio, fim, status, valor, criado_em, "
                         + "expira_em) values (?, ?, ?, ?, ?, 'AGUARDANDO_PAGAMENTO', ?, ?, ?)",
                 id, u.id(), correlationId, ts(inicio), ts(fim), regras.tarifa, ts(agora), ts(expira));
-        // a cobrança é processada pelo CobrancaWorker; o id da cobrança é a chave de idempotência no banco (RN-15)
-        jdbc.update("insert into cobranca(id, agendamento_id, valor, status) values (?, ?, ?, 'PENDENTE')",
-                UUID.randomUUID(), id, regras.tarifa);
+
+        jdbc.update("insert into cobranca(id, agendamento_id, valor, status, traceparent) "
+                        + "values (?, ?, ?, 'PENDENTE', ?)",
+                UUID.randomUUID(), id, regras.tarifa, Trace.traceparentAtual());
         String mid = outbox.gravar("AgendamentoCriado", "agendamento.criado", correlationId.toString(),
                 Map.of("agendamentoId", id.toString(), "usuarioId", u.id().toString(),
                         "inicio", Envelope.iso(inicio), "fim", Envelope.iso(fim), "expiraEm", Envelope.iso(expira)));
@@ -154,7 +144,6 @@ public class AgendamentoService {
                 AgendamentoService::mapear, u.id()).stream().map(Agendamento::json).toList();
     }
 
-    /** RF-08: QR assinado com a qr-key; vale do início ao fim da janela. */
     public Map<String, Object> qr(Usuario u, UUID id) {
         Agendamento a = buscar(id);
         if (!a.usuarioId().equals(u.id())) {
@@ -168,12 +157,11 @@ public class AgendamentoService {
                 "usuarioId", a.usuarioId().toString(),
                 "jti", UUID.randomUUID().toString(),
                 "iat", Instant.now().getEpochSecond(),
-                "nbf", a.inicio().getEpochSecond(), // RN-07: não abre antes da janela
+                "nbf", a.inicio().getEpochSecond(),
                 "exp", a.fim().getEpochSecond()), chaveQr);
         return Map.of("agendamentoId", a.id().toString(), "qr", token, "validoAte", Envelope.iso(a.fim()));
     }
 
-    /** RF-07, RN-04..06: reembolso de 100% até 30 min após a confirmação; depois, 50%. */
     @Transactional
     public Map<String, Object> cancelar(Usuario u, UUID id) {
         Agendamento a = buscar(id);
@@ -202,7 +190,7 @@ public class AgendamentoService {
             publicarCancelado(a, motivo, BigDecimal.ZERO);
             return Map.of("id", id.toString(), "status", "CANCELADO", "percentualReembolso", 0);
         }
-        // controle otimista: só vence quem leu a versão atual
+
         int n = jdbc.update("update agendamento set status = 'CANCELAMENTO_SOLICITADO', motivo = ?, "
                 + "percentual_reembolso = ?, versao = versao + 1 where id = ? and status = 'CONFIRMADO' and versao = ?",
                 motivo, pct, id, a.versao());
@@ -220,7 +208,6 @@ public class AgendamentoService {
         }
     }
 
-    /** Ajuste de capacidade de uma janela (usado no F5). */
     @Transactional
     public Map<String, Object> definirCapacidade(Instant inicio, int capacidade) {
         try {
@@ -242,16 +229,13 @@ public class AgendamentoService {
         return m;
     }
 
-    // ------------------------------------------------------------------ resultado do banco (CobrancaWorker)
-
-    /** RF-04, RF-05, F1 e F7. Uma transação por resultado; reaplicar o mesmo resultado não tem efeito. */
     @Transactional
     public void aplicarCobranca(UUID cobrancaId, boolean aprovada) {
         List<UUID> r = jdbc.queryForList("update cobranca set status = ?, atualizada_em = now() "
                 + "where id = ? and status = 'ENVIADA_AO_BANCO' returning agendamento_id", UUID.class,
                 aprovada ? "APROVADA" : "RECUSADA", cobrancaId);
         if (r.isEmpty()) {
-            return; // resultado já aplicado (recuperação reenviou a cobrança)
+            return;
         }
         UUID id = r.get(0);
         if (aprovada) {
@@ -259,7 +243,7 @@ public class AgendamentoService {
                     + "versao = versao + 1 where id = ? and status = 'AGUARDANDO_PAGAMENTO'", cobrancaId, id);
             Agendamento a = buscar(id);
             if (n == 1) {
-                // versionamento: v2 = v1 + valor. Consumidores que só conhecem a v1 leem os campos da v1.
+
                 String mid = outbox.gravar("AgendamentoConfirmado", 2, "agendamento.confirmado",
                         a.correlationId().toString(),
                         Map.of("agendamentoId", id.toString(), "usuarioId", a.usuarioId().toString(),
@@ -268,7 +252,7 @@ public class AgendamentoService {
                 Log.info("cobrança aprovada, agendamento confirmado", a.correlationId().toString(), mid,
                         "AgendamentoConfirmado", "agendamentoId", id);
             } else {
-                // F7 / RN-14: aprovação depois da expiração (ou do cancelamento) → estorno integral
+
                 pedirEstorno(id, a.valor(), "EXPIRACAO_TARDIA");
                 Log.info("aprovação tardia: agendamento em " + a.status() + ", estorno integral solicitado",
                         a.correlationId().toString(), null, null, "agendamentoId", id);
@@ -290,7 +274,6 @@ public class AgendamentoService {
         }
     }
 
-    /** Fim do cancelamento (estorno confirmado) ou do estorno da aprovação tardia (F7). */
     @Transactional
     public void aplicarEstorno(UUID cobrancaId) {
         List<UUID> r = jdbc.queryForList("update cobranca set status = 'ESTORNADA', atualizada_em = now() "
@@ -313,9 +296,6 @@ public class AgendamentoService {
         }
     }
 
-    // ------------------------------------------------------------------ expiração
-
-    /** RF-06: agendamentos sem pagamento no prazo expiram, liberam a vaga e desfazem a pré-autorização. */
     @Transactional
     public int expirarVencidos() {
         List<Agendamento> vencidos = jdbc.query("update agendamento set status = 'EXPIRADO', cancelado_em = now(), "
@@ -331,8 +311,6 @@ public class AgendamentoService {
         }
         return vencidos.size();
     }
-
-    // ------------------------------------------------------------------ auxiliares
 
     private void pedirEstorno(UUID agendamentoId, BigDecimal valor, String motivo) {
         jdbc.update("update cobranca set status = 'ESTORNO_PENDENTE', valor_estorno = ?, motivo_estorno = ?, "

@@ -10,17 +10,6 @@ import java.util.Map;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageProperties;
 
-/**
- * A3 + F4: limite de 3 tentativas antes da DLQ.
- *
- * <p>No RabbitMQ 4, um basic.nack com requeue=true (AMQP 0.9.1) NÃO incrementa o
- * x-delivery-count da fila quorum; o broker só conta quando o consumidor cai com a mensagem
- * pendente. Sozinho, o x-delivery-limit=3 nunca dispararia para uma mensagem venenosa, que
- * voltaria para a fila para sempre. Por isso o consumidor conta as tentativas (por messageId,
- * ou hash do corpo) e, na terceira, faz nack sem requeue: a fila quorum faz o dead-letter para
- * o exchange estacionamento.dlx e a mensagem cai na .dlq. O x-delivery-limit continua valendo
- * para o caso de o consumidor morrer no meio (F2).
- */
 public final class Tentativas {
 
     public static final int LIMITE = 3;
@@ -35,14 +24,12 @@ public final class Tentativas {
 
     private Tentativas() {}
 
-    /** Mensagem processada com sucesso (ack): esquece a contagem. */
     public static void concluir(Message m) {
         synchronized (CONTAGEM) {
             CONTAGEM.remove(chave(m));
         }
     }
 
-    /** Falha: nack com requeue até a tentativa LIMITE-1; na última, nack sem requeue (DLQ). */
     public static void rejeitar(Channel canal, Message m, String motivo, String correlationId, String type)
             throws IOException {
         MessageProperties p = m.getMessageProperties();
@@ -66,7 +53,7 @@ public final class Tentativas {
         }
         Log.erro(motivo + "; nack com requeue", correlationId, p.getMessageId(), type, "tentativa", tentativa);
         try {
-            Thread.sleep(200L * n); // evita um laço quente de reentregas
+            Thread.sleep(200L * n);
         } catch (InterruptedException ie) {
             Thread.currentThread().interrupt();
         }

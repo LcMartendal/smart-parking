@@ -23,7 +23,7 @@ export const config = {
   rabbitUrl: env('RABBITMQ_URL', 'amqp://guest:guest@rabbitmq:5672'),
   filas: env('FILAS', 'notification.agendamentos,notification.acessos').split(',').map((s) => s.trim()),
   prefetch: Number(env('RABBITMQ_PREFETCH', '10')),
-  // A2: espera antes do commit, só para abrir a janela do F2
+
   atrasoMs: Number(env('NOTIFICATION_ATRASO_MS', '0')),
   contratos: env('CONTRATOS_DIR', '/contracts'),
   fuso: env('FUSO_LOCAL', 'America/Sao_Paulo'),

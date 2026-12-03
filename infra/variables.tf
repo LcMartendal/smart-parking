@@ -24,7 +24,6 @@ variable "bucket_comprovantes" {
   default = "estacionamento-comprovantes"
 }
 
-# Senhas dos bancos: vêm do .env (TF_VAR_*), o mesmo valor usado pelos contêineres Postgres.
 variable "parking_db_password" {
   type      = string
   sensitive = true
@@ -35,13 +34,11 @@ variable "control_db_password" {
   sensitive = true
 }
 
-
 variable "notification_db_password" {
   type      = string
   sensitive = true
 }
 
-# RN-18: a Lambda apaga fotos mais antigas que isto
 variable "retencao_fotos_dias" {
   type    = number
   default = 90

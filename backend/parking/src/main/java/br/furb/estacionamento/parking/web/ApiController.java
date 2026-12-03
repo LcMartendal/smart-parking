@@ -67,8 +67,6 @@ public class ApiController {
         }
     }
 
-    // --------------------------------------------------------------- auth (RF-01)
-
     @PostMapping("/api/auth/cadastro")
     public ResponseEntity<Map<String, Object>> cadastro(@RequestBody CadastroIn in) {
         return ResponseEntity.status(HttpStatus.CREATED).body(usuarios.cadastrar(in.nome(), in.email(), in.senha()));
@@ -79,9 +77,6 @@ public class ApiController {
         return usuarios.login(in.email(), in.senha());
     }
 
-    // --------------------------------------------------------------- agendamentos
-
-    /** R3: responde 202 com o id e o Location; o cliente consulta o status depois. */
     @PostMapping("/api/agendamentos")
     public ResponseEntity<Map<String, Object>> criar(@RequestHeader(value = AUTH, required = false) String a,
                                                      @RequestBody AgendamentoIn in) {
@@ -112,9 +107,6 @@ public class ApiController {
         return agendamentos.qr(auth.exigir(a, "USUARIO"), id(id));
     }
 
-    // --------------------------------------------------------------- admin
-    // A lista "agendamentos do dia" do operador fica no Parking Control (CQRS, lado de leitura).
-
     @PutMapping("/api/admin/janelas")
     public Map<String, Object> janela(@RequestHeader(value = AUTH, required = false) String a,
                                       @RequestBody JanelaIn in) {
@@ -131,8 +123,6 @@ public class ApiController {
         auth.exigir(a, "OPERADOR", "ADMIN");
         return agendamentos.janela(instante(inicio));
     }
-
-    // --------------------------------------------------------------- health
 
     @GetMapping("/health")
     public ResponseEntity<Map<String, Object>> health() throws Exception {

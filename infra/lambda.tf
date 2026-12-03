@@ -1,9 +1,7 @@
-# RF-18: limpeza de fotos antigas no S3. A Lambda só mexe no S3 (D-19); as linhas dos bancos são
-# apagadas pelos jobs dos próprios serviços (RF-19).
 data "archive_file" "limpeza" {
   type        = "zip"
   source_file = "${path.module}/../lambda/limpeza/handler.py"
-  output_path = "/tmp/limpeza.zip" # artefato temporário, fora do repositório
+  output_path = "/tmp/limpeza.zip"
 }
 
 resource "aws_iam_role" "limpeza" {
@@ -18,7 +16,6 @@ resource "aws_iam_role" "limpeza" {
   })
 }
 
-# menor privilégio: listar o bucket e apagar só dentro de fotos/
 resource "aws_iam_role_policy" "limpeza_s3" {
   name = "fotos-s3"
   role = aws_iam_role.limpeza.id

@@ -12,11 +12,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/**
- * Publica a outbox com publisher confirm. Se o broker estiver fora, as linhas ficam com
- * publicado_em nulo e são reenviadas na próxima rodada (R6, F6). Entrega at-least-once:
- * os consumidores são idempotentes (R1).
- */
 @Component
 public class OutboxRelay {
 

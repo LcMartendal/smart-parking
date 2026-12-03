@@ -10,7 +10,6 @@ import java.time.Instant;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** Testes unitários: nada de banco, broker ou rede. */
 class JwtTest {
 
     private static long agora() {

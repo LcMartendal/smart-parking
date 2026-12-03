@@ -1,4 +1,4 @@
-# f8 — 2026-11-23 20:50:26 -0300
+# f8 — 2026-12-01 20:36:24 -0300
 
 == F8: notification com 3 réplicas ==
    saudáveis: notification
@@ -6,12 +6,12 @@
 OK      30 agendamentos aceitos (30)
 OK      30 notificações de confirmação (30)
 OK      sem duplicidade (0)
-   carga por réplica: 298d8de3f21e=10 306dbd174331=10 839eb300cac3=10 
+   carga por réplica: 478eb8836d5c=10 813faaf5edd3=10 f106f91be279=10 
 OK      réplicas que processaram (3)
 
 == logs por réplica ==
-   306dbd174331: 10 avisos
-   839eb300cac3: 10 avisos
-   298d8de3f21e: 10 avisos
+   813faaf5edd3: 10 avisos
+   f106f91be279: 10 avisos
+   478eb8836d5c: 10 avisos
    voltando para 2 réplicas
 RESULTADO: OK

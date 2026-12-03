@@ -7,10 +7,6 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/**
- * Banco de dados real para os testes de integração (scripts/testes.sh sobe um PostgreSQL só para isso).
- * Cada execução recria o schema "control_teste" com as migrations do Flyway.
- */
 public final class BancoDeTeste {
 
     public static final String SCHEMA = "control_teste";

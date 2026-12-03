@@ -15,7 +15,6 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Testes unitários: validação de contrato (F4, versionamento) e decodificação da foto. Sem banco. */
 class ContratoTest {
 
     private final UUID ag = UUID.randomUUID();

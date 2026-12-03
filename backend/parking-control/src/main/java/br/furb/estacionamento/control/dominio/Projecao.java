@@ -12,21 +12,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Projeção de acesso (pré-autorização, RN-17), alimentada por agendamento.*.
- *
- * <pre>
- *   criado     → PENDENTE   (a catraca ainda não abre)
- *   confirmado → CONFIRMADO (só a partir de PENDENTE; nunca reabre um estado terminal)
- *   cancelado  → CANCELADO  (compensação: desfaz a pré-autorização)
- *   expirado   → EXPIRADO   (compensação)
- * </pre>
- * Toda transição é condicional, então a ordem de chegada não importa (R4).
- */
 @Service
 public class Projecao {
 
-    /** Campos obrigatórios da v1 de cada tipo. Versões maiores só acrescentam campos (leitor tolerante). */
     static final Map<String, List<String>> OBRIGATORIOS = Map.of(
             "AgendamentoCriado", List.of("agendamentoId", "usuarioId", "inicio", "fim", "expiraEm"),
             "AgendamentoConfirmado", List.of("agendamentoId", "usuarioId", "inicio", "fim", "confirmadoEm"),
@@ -41,7 +29,6 @@ public class Projecao {
         this.outbox = outbox;
     }
 
-    /** Contrato: tipo conhecido, versão ≥ 1 e campos da v1 presentes. Inválida → DLQ após as tentativas. */
     public static void validar(Envelope e) {
         List<String> campos = OBRIGATORIOS.get(e.type());
         if (campos == null) {
@@ -70,7 +57,6 @@ public class Projecao {
         }
     }
 
-    /** R1: messageId e efeito na mesma transação. Retorna false se a mensagem já foi processada. */
     @Transactional
     public boolean aplicar(Envelope e) {
         if (!outbox.registrarProcessada(e.messageId(), e.type())) {
@@ -84,7 +70,7 @@ public class Projecao {
                     "insert into agendamento_projetado(agendamento_id, usuario_id, correlation_id, inicio, fim, status) "
                             + "values (?, ?, ?, ?, ?, 'PENDENTE') on conflict (agendamento_id) do nothing",
                     ag, usuario, correlationId, data(e, "inicio"), data(e, "fim"));
-            // se o "confirmado" chegar antes do "criado", a projeção nasce CONFIRMADO
+
             case "AgendamentoConfirmado" -> jdbc.update(
                     "insert into agendamento_projetado(agendamento_id, usuario_id, correlation_id, inicio, fim, status) "
                             + "values (?, ?, ?, ?, ?, 'CONFIRMADO') on conflict (agendamento_id) do update "
